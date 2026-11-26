@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Design System — YouTube Visual Presentation</title>
+
+  <!-- Google Fonts: Noto Sans Myanmar, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              blue: '#0052CC',
+              navy: '#0F172A',
+              slate: '#475569',
+              surface: '#F8FAFC',
+              border: '#CBD5E1',
+              borderLight: '#E2E8F0',
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans Myanmar"', 'sans-serif'],
+            myanmar: ['"Noto Sans Myanmar"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base typography and crisp retro-minimalist developer aesthetic */
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
+      background-color: #FFFFFF;
+      color: #0F172A;
+      line-height: 1.8;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ensure generous line-height for Burmese headings */
+    h1, h2, h3 {
+      line-height: 1.7;
+    }
+
+    /* Subtle dot-grid background for stage */
+    .bg-dev-grid {
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Slide transition animations */
+    .slide {
+      display: none;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+
+    .slide.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Crisp retro-minimalist card shadow */
+    .crisp-shadow {
+      box-shadow: 3px 3px 0px #E2E8F0;
+    }
+    .crisp-shadow-blue {
+      box-shadow: 3px 3px 0px #0052CC;
+    }
+
+    /* Dynamic CSS Variables for Slide 4 Live Token Demo */
+    :root {
+      --demo-primary: #0052CC;
+      --demo-radius: 6px;
+    }
+
+    .token-btn {
+      background-color: var(--demo-primary);
+      border-radius: var(--demo-radius);
+      transition: background-color 0.25s ease, border-radius 0.25s ease;
+    }
+    .token-accent-text {
+      color: var(--demo-primary);
+      transition: color 0.25s ease;
+    }
+    .token-accent-border {
+      border-color: var(--demo-primary);
+      transition: border-color 0.25s ease;
+    }
+    .token-card {
+      border-radius: var(--demo-radius);
+      transition: border-radius 0.25s ease;
+    }
+    .token-badge {
+      background-color: var(--demo-primary);
+      border-radius: var(--demo-radius);
+      transition: background-color 0.25s ease, border-radius 0.25s ease;
+    }
+
+    /* Custom smooth transition for Slide 1 Chaos -> Order */
+    .chaos-item {
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Lego stud styling */
+    .lego-stud {
+      width: 14px;
+      height: 5px;
+      border-radius: 2px 2px 0 0;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col bg-white text-[#0F172A] select-none">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="h-14 shrink-0 border-b border-[#E2E8F0] bg-white px-4 md:px-6 flex items-center justify-between gap-3 z-50">
+    <div class="flex items-center">
+      <span class="inline-flex items-center justify-center w-7 h-7 rounded border border-[#0052CC] bg-[#0052CC] text-white font-mono text-xs font-semibold shrink-0">
+        DS
+      </span>
+    </div>
+
+    <div class="font-mono text-xs font-semibold px-3 py-1 rounded border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] tracking-wider">
+      <span id="slideCounter">01</span> / 07
+    </div>
+  </header>
+
+  <!-- ==================== MAIN PRESENTATION STAGE ==================== -->
+  <main class="flex-1 relative overflow-hidden bg-dev-grid flex items-center justify-center p-4 md:p-6 lg:p-8">
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 1: HOOK & INTRO (0:00 – 1:00)                          -->
+    <!-- ============================================================ -->
+    <section class="slide active w-full max-w-6xl h-full flex-col justify-center gap-5" data-index="0" data-title="1. Hook &amp; Intro" data-time="0:00 – 1:00">
+      <!-- Title Header -->
+      <div class="text-center max-w-4xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded border border-[#CBD5E1] bg-[#F8FAFC] font-mono text-xs text-[#0052CC] font-medium mb-4">
+          <span>YOUTUBE TECH SERIES</span>
+          <span class="text-[#CBD5E1]">|</span>
+          <span>UI / UX &amp; FRONTEND</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl lg:text-4xl font-bold text-[#0F172A] leading-relaxed flex flex-col items-center gap-4">
+          <span class="block">WEB နှင့် APP တွေ UI ပိုင်းလုပ်တဲ့အခါ</span>
+          <span class="block">
+            <span class="text-[#0052CC]">Design System</span> က ဘာကြောင့်လိုအပ်တာလဲ?
+          </span>
+        </h1>
+      </div>
+
+      <!-- Interactive Centerpiece: Chaos vs Order -->
+      <div class="w-full max-w-4xl mx-auto bg-white border border-[#CBD5E1] rounded-lg crisp-shadow overflow-hidden">
+        <!-- Window Top Bar -->
+        <div class="bg-[#F8FAFC] border-b border-[#E2E8F0] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full border border-[#CBD5E1] bg-white"></span>
+            <span class="w-2.5 h-2.5 rounded-full border border-[#CBD5E1] bg-white"></span>
+            <span class="w-2.5 h-2.5 rounded-full border border-[#CBD5E1] bg-white"></span>
+            <span id="s1ModeLabel" class="ml-2 font-mono text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded">
+              STATUS: UI DEBT (CHAOS)
+            </span>
+          </div>
+
+          <!-- Toggle Switch -->
+          <label class="inline-flex items-center gap-2.5 cursor-pointer">
+            <span class="text-xs font-semibold text-[#0F172A]">Apply Design System</span>
+            <button id="s1ToggleBtn" type="button" role="switch" aria-checked="false" class="relative w-12 h-6 rounded-full bg-[#CBD5E1] transition-colors duration-300 focus:outline-none">
+              <span id="s1ToggleKnob" class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white border border-[#94A3B8] transition-transform duration-300"></span>
+            </button>
+          </label>
+        </div>
+
+        <!-- 3 Page Preview Cards -->
+        <div class="p-5 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-5 bg-white">
+          <!-- Page A -->
+          <div id="s1CardA" class="chaos-item border border-[#CBD5E1] bg-[#F8FAFC] p-4 rounded-none flex flex-col justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] text-[#475569] uppercase tracking-wider mb-1">Page A — Login</div>
+              <div id="s1TitleA" class="chaos-item font-serif text-lg font-bold text-[#0F172A]">Sign In</div>
+              <p class="text-xs text-[#475569] mt-1">အကောင့်ဝင်ရန် ခလုတ်ကိုနှိပ်ပါ</p>
+            </div>
+            <button id="s1BtnA" type="button" class="chaos-item w-fit px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-full font-serif">
+              Submit Now
+            </button>
+          </div>
+
+          <!-- Page B -->
+          <div id="s1CardB" class="chaos-item border-2 border-dashed border-[#94A3B8] bg-[#F8FAFC] p-6 rounded-2xl flex flex-col justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] text-[#475569] uppercase tracking-wider mb-1">Page B — Profile</div>
+              <div id="s1TitleB" class="chaos-item text-sm uppercase tracking-widest font-semibold text-purple-800">Update Info</div>
+              <p class="text-xs text-[#475569] mt-1">အချက်အလက်များ သိမ်းဆည်းရန်</p>
+            </div>
+            <button id="s1BtnB" type="button" class="chaos-item w-full py-3 bg-orange-500 text-white text-base font-bold rounded-none">
+              SAVE CHANGES
+            </button>
+          </div>
+
+          <!-- Page C -->
+          <div id="s1CardC" class="chaos-item border border-[#CBD5E1] bg-[#F8FAFC] p-3 rounded-lg flex flex-col justify-between gap-4">
+            <div>
+              <div class="font-mono text-[11px] text-[#475569] uppercase tracking-wider mb-1">Page C — Checkout</div>
+              <div id="s1TitleC" class="chaos-item text-xl italic font-medium text-teal-700">Confirm Order</div>
+              <p class="text-xs text-[#475569] mt-1">ငွေပေးချေမှု အတည်ပြုရန်</p>
+            </div>
+            <button id="s1BtnC" type="button" class="chaos-item w-fit px-6 py-2 bg-pink-600 text-white text-xs rounded-md tracking-wider">
+              Pay $24.00
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Caption -->
+        <div class="bg-[#F8FAFC] border-t border-[#E2E8F0] px-5 py-2.5 flex items-center justify-between text-xs text-[#475569]">
+          <span id="s1CaptionText">Page တစ်ခုနဲ့တစ်ခု Button အရောင်၊ Font size နဲ့ Padding တွေ မညီညာဖြစ်နေခြင်း (UI Debt)</span>
+          <span class="font-mono text-[11px] text-[#0052CC]">Click toggle to compare</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 2: DESIGN SYSTEM ဆိုတာ ဘာလဲ? (1:00 – 2:30)            -->
+    <!-- ============================================================ -->
+    <section class="slide w-full max-w-6xl h-full flex-col justify-center gap-5" data-index="1" data-title="2. Design System ဆိုတာ ဘာလဲ?" data-time="1:00 – 2:30">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-2">
+        <div>
+          <span class="font-mono text-xs text-[#0052CC] font-semibold">SECTION 02 // DEFINITION</span>
+          <h2 class="text-2xl md:text-3xl font-bold text-[#0F172A]">Design System ဆိုတာ ဘာလဲ?</h2>
+        </div>
+        <div class="font-mono text-xs px-3 py-1.5 rounded border border-[#0052CC] bg-[#F8FAFC] text-[#0052CC] font-semibold">
+          "Single Source of Truth"
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Left Panel: Interactive Layered Diagram -->
+        <div class="lg:col-span-7 bg-white border border-[#CBD5E1] rounded-lg p-5 crisp-shadow flex flex-col justify-between gap-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs font-semibold text-[#475569]">CLICK A LAYER TO INSPECT</span>
+            <span class="font-mono text-[11px] text-[#0052CC]">Interactive Hierarchy</span>
+          </div>
+
+          <!-- Nested Layers -->
+          <div class="flex flex-col gap-3">
+            <!-- Layer 3: Design System (Outer) -->
+            <div id="layer-ds" onclick="selectLayer('ds')" class="cursor-pointer border-2 border-[#0052CC] bg-[#F8FAFC] rounded-lg p-4 transition-all">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-bold text-sm text-[#0052CC] flex items-center gap-2">
+                  <span class="font-mono text-xs px-1.5 py-0.5 bg-[#0052CC] text-white rounded">03</span>
+                  Design System (Tokens + Components + Guidelines + Code)
+                </span>
+                <span class="font-mono text-[11px] text-[#475569]">Complete Ecosystem</span>
+              </div>
+
+              <!-- Layer 2: UI Kit (Middle) -->
+              <div id="layer-uikit" onclick="event.stopPropagation(); selectLayer('uikit')" class="cursor-pointer border border-[#CBD5E1] bg-white rounded-md p-3.5 transition-all hover:border-[#0052CC]">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="font-semibold text-sm text-[#0F172A] flex items-center gap-2">
+                    <span class="font-mono text-xs px-1.5 py-0.5 bg-[#E2E8F0] text-[#0F172A] rounded">02</span>
+                    UI Kit (Reusable Components)
+                  </span>
+                  <span class="font-mono text-[11px] text-[#475569]">Buttons, Inputs, Cards</span>
+                </div>
+
+                <!-- Layer 1: Style Guide (Inner) -->
+                <div id="layer-style" onclick="event.stopPropagation(); selectLayer('style')" class="cursor-pointer border border-[#CBD5E1] bg-[#F8FAFC] rounded p-3 transition-all hover:border-[#0052CC]">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold text-sm text-[#0F172A] flex items-center gap-2">
+                      <span class="font-mono text-xs px-1.5 py-0.5 bg-[#E2E8F0] text-[#0F172A] rounded">01</span>
+                      Style Guide (Colors, Typography, Brand)
+                    </span>
+                    <span class="font-mono text-[11px] text-[#475569]">Visual Rules</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Description Box -->
+          <div id="layerDescBox" class="bg-[#F8FAFC] border border-[#CBD5E1] rounded-md p-3.5 text-sm text-[#0F172A]">
+            <div id="layerDescTitle" class="font-bold text-[#0052CC] mb-1">Design System (Single Source of Truth)</div>
+            <p id="layerDescBody" class="text-xs md:text-sm text-[#475569] leading-relaxed">
+              Style Guide နဲ့ UI Kit သက်သက်မဟုတ်ဘဲ Reusable Components, Design Tokens, Usage Guidelines နဲ့ Code တွေအားလုံးကို တစ်နေရာတည်းမှာ စုစည်းထားတဲ့ စနစ်ဖြစ်ပါတယ်။
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Panel: Lego Analogy -->
+        <div class="lg:col-span-5 bg-white border border-[#CBD5E1] rounded-lg p-5 crisp-shadow flex flex-col justify-between gap-4">
+          <div>
+            <span class="font-mono text-xs font-semibold text-[#475569]">MENTAL MODEL // ANALOGY</span>
+            <h3 class="text-lg font-bold text-[#0F172A] mt-1">Lego ဥပမာဖြင့် နားလည်ကြည့်မယ်</h3>
+          </div>
+
+          <div class="flex flex-col items-center justify-center gap-4 py-2">
+            <!-- Lego Blocks (Components) -->
+            <div class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-4 flex items-center justify-between">
+              <div class="flex items-end gap-2">
+                <!-- Blue Lego -->
+                <div class="flex flex-col items-center">
+                  <div class="flex gap-1.5">
+                    <div class="lego-stud bg-[#0052CC]"></div>
+                    <div class="lego-stud bg-[#0052CC]"></div>
+                  </div>
+                  <div class="w-12 h-7 bg-[#0052CC] rounded-sm border border-[#003E99]"></div>
+                </div>
+                <!-- Navy Lego -->
+                <div class="flex flex-col items-center">
+                  <div class="flex gap-1.5">
+                    <div class="lego-stud bg-[#0F172A]"></div>
+                    <div class="lego-stud bg-[#0F172A]"></div>
+                  </div>
+                  <div class="w-12 h-7 bg-[#0F172A] rounded-sm"></div>
+                </div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-sm text-[#0F172A]">Lego တုံးလေးများ</div>
+                <div class="font-mono text-xs text-[#0052CC]">= Components</div>
+              </div>
+            </div>
+
+            <div class="font-mono text-lg font-bold text-[#475569]">+</div>
+
+            <!-- Instruction Booklet (Guidelines) -->
+            <div class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-4 flex items-center justify-between">
+              <div class="w-12 h-12 rounded border-2 border-[#0F172A] bg-white flex flex-col items-center justify-center p-1.5 gap-1">
+                <div class="w-full h-1 bg-[#0052CC] rounded"></div>
+                <div class="w-3/4 h-1 bg-[#CBD5E1] rounded self-start"></div>
+                <div class="w-full h-1 bg-[#CBD5E1] rounded"></div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-sm text-[#0F172A]">ဆက်နည်း လမ်းညွှန်စာအုပ်</div>
+                <div class="font-mono text-xs text-[#0052CC]">= Guidelines &amp; Docs</div>
+              </div>
+            </div>
+
+            <div class="font-mono text-lg font-bold text-[#475569]">=</div>
+
+            <!-- Result -->
+            <div class="w-full bg-[#0052CC] text-white rounded-md p-3.5 text-center">
+              <div class="font-mono text-xs opacity-80">COMBINED RESULT</div>
+              <div class="font-bold text-base">Complete Design System</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 3: DESIGN SYSTEM မရှိရင် ဘာတွေဖြစ်လာမလဲ? (2:30 – 4:30) -->
+    <!-- ============================================================ -->
+    <section class="slide w-full max-w-6xl h-full flex-col justify-center gap-4" data-index="2" data-title="3. Design System မရှိရင် ဘာတွေဖြစ်လာမလဲ?" data-time="2:30 – 4:30">
+      <div>
+        <span class="font-mono text-xs text-[#0052CC] font-semibold">SECTION 03 // PAIN POINTS</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-[#0F172A]">Design System မရှိရင် ဘာတွေဖြစ်လာမလဲ?</h2>
+      </div>
+
+      <!-- 2x2 Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+        <!-- Pain Point 1: Inconsistent UI -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-[#0F172A]">1. Inconsistent UI</h3>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">UX ကျဆင်းမယ်</span>
+          </div>
+          <div class="grid grid-cols-2 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3">
+            <!-- Mini Login Card -->
+            <div class="bg-white border border-[#CBD5E1] rounded-md p-2.5 flex flex-col gap-2">
+              <span class="font-mono text-[10px] text-[#475569]">/login</span>
+              <span class="font-serif text-xs font-bold">Welcome Back</span>
+              <button type="button" class="px-2.5 py-1 bg-emerald-600 text-white text-[11px] rounded-full font-serif w-fit">Login</button>
+            </div>
+            <!-- Mini Settings Card -->
+            <div class="bg-white border border-[#CBD5E1] rounded-none p-2.5 flex flex-col gap-2">
+              <span class="font-mono text-[10px] text-[#475569]">/settings</span>
+              <span class="text-sm font-black uppercase tracking-tight">Account</span>
+              <button type="button" class="px-2 py-1.5 bg-red-600 text-white text-xs font-bold rounded-none w-full">SAVE</button>
+            </div>
+          </div>
+          <p class="text-xs text-[#475569]">Login Page က Button က တစ်မျိုး၊ Settings Page က Button က တစ်မျိုး ဖြစ်နေမယ်။</p>
+        </div>
+
+        <!-- Pain Point 2: Wasted Time -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-[#0F172A]">2. Wasted Time (Reinventing the Wheel)</h3>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">အချိန်ကုန်မယ်</span>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3 font-mono text-xs space-y-1.5">
+            <div class="text-[#475569]">src/components/</div>
+            <div class="pl-4 flex items-center justify-between text-[#0F172A]">
+              <span>├── Button.tsx</span>
+              <span class="text-[10px] text-[#475569]">2 months ago</span>
+            </div>
+            <div class="pl-4 flex items-center justify-between text-[#0052CC] font-medium">
+              <span>├── ButtonNew.tsx</span>
+              <span class="text-[10px] text-amber-600">duplicate</span>
+            </div>
+            <div class="pl-4 flex items-center justify-between text-red-600 font-medium">
+              <span>├── ButtonFinal_v2.tsx</span>
+              <span class="text-[10px] text-red-600">duplicate</span>
+            </div>
+            <div class="pl-4 flex items-center justify-between text-red-600 font-medium">
+              <span>└── ModalCopy.tsx</span>
+              <span class="text-[10px] text-red-600">duplicate</span>
+            </div>
+          </div>
+          <p class="text-xs text-[#475569]">Feature အသစ်တိုးတိုင်း Button, Modal, Form တွေကို အစကနေ ပြန်ရေးနေရမယ်။</p>
+        </div>
+
+        <!-- Pain Point 3: Designer & Developer Friction -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-[#0F172A]">3. Designer &amp; Developer Friction</h3>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">အချင်းချင်း ရှုပ်ထွေး</span>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3 space-y-2 text-xs">
+            <div class="flex items-start gap-2">
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0F172A] text-white shrink-0">DEV</span>
+              <div class="bg-white border border-[#CBD5E1] rounded-md px-2.5 py-1.5 text-[#0F172A]">
+                "ဒီ Card ရဲ့ Padding က 12px လား 16px လား?"
+              </div>
+            </div>
+            <div class="flex items-start gap-2 justify-end">
+              <div class="bg-white border border-[#0052CC] rounded-md px-2.5 py-1.5 text-[#0F172A]">
+                "Hover လုပ်ရင် ဘာအရောင်ပြောင်းမှာလဲ? Hex code ပို့ပေးဦး!"
+              </div>
+              <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-[#0052CC] text-white shrink-0">DEV</span>
+            </div>
+          </div>
+          <p class="text-xs text-[#475569]">အသေးအဖွဲ UI detail တွေအတွက် အချင်းချင်း အချိန်ကုန်ခံ မေးနေရမယ်။</p>
+        </div>
+
+        <!-- Pain Point 4: Hard to Maintain -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base text-[#0F172A]">4. Hard to Maintain</h3>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#E2E8F0] text-[#475569]">ပြင်ရခက်မယ်</span>
+          </div>
+          <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3 font-mono text-xs space-y-2">
+            <div class="flex items-center justify-between bg-white border border-[#CBD5E1] rounded px-2.5 py-1.5">
+              <span class="text-[#475569]">Find: <strong class="text-[#0052CC]">#3B82F6</strong></span>
+              <span class="text-[11px] text-red-600 font-semibold">47 files found</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-[#475569]">
+              <span>Status: Manual edit required across codebase</span>
+              <span class="px-1.5 py-0.5 bg-red-50 border border-red-200 text-red-700 rounded">HIGH RISK</span>
+            </div>
+          </div>
+          <p class="text-xs text-[#475569]">Brand color တစ်ခုပြောင်းချင်ရင် Codebase တစ်ခုလုံးက ဖိုင်ပေါင်းများစွာကို လိုက်ပြင်ရမယ်။</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 4: အဓိက အားသာချက် ၄ ချက် + LIVE TOKEN DEMO (4:30–7:00) -->
+    <!-- ============================================================ -->
+    <section class="slide w-full max-w-6xl h-full flex-col justify-center gap-4" data-index="3" data-title="4. Design System ရှိခြင်းရဲ့ အဓိက အားသာချက် ၄ ချက်" data-time="4:30 – 7:00">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="font-mono text-xs text-[#0052CC] font-semibold">SECTION 04 // KEY BENEFITS &amp; LIVE DEMO</span>
+          <h2 class="text-2xl md:text-3xl font-bold text-[#0F172A]">Design System ရှိခြင်းရဲ့ အဓိက အားသာချက် ၄ ချက်</h2>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Left Column: Benefits 2 & 3 + Interactive Token Controller (Benefit 4) -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <!-- Benefit 2: Faster Dev -->
+          <div class="bg-white border border-[#CBD5E1] rounded-lg p-3.5 crisp-shadow">
+            <div class="font-bold text-sm text-[#0F172A] mb-2">2. Faster Dev &amp; Design</div>
+            <div class="space-y-2 font-mono text-[11px]">
+              <div>
+                <div class="flex justify-between text-[#475569] mb-0.5">
+                  <span>Without DS (Build from scratch)</span>
+                  <span>14 Days</span>
+                </div>
+                <div class="w-full h-2 bg-[#E2E8F0] rounded overflow-hidden">
+                  <div class="w-full h-full bg-[#94A3B8]"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[#0052CC] font-semibold mb-0.5">
+                  <span>With DS (Reuse components)</span>
+                  <span>4 Days</span>
+                </div>
+                <div class="w-full h-2 bg-[#E2E8F0] rounded overflow-hidden">
+                  <div class="w-[30%] h-full bg-[#0052CC]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Benefit 3: Shared Language -->
+          <div class="bg-white border border-[#CBD5E1] rounded-lg p-3.5 crisp-shadow">
+            <div class="font-bold text-sm text-[#0F172A] mb-2">3. Seamless Team Collaboration</div>
+            <div class="flex items-center justify-between gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded p-2.5">
+              <span class="font-mono text-[11px] font-semibold px-2 py-1 bg-white border border-[#CBD5E1] rounded">Designer</span>
+              <div class="flex flex-wrap justify-center gap-1">
+                <span class="font-mono text-[10px] px-1.5 py-0.5 bg-[#0052CC] text-white rounded">primary-500</span>
+                <span class="font-mono text-[10px] px-1.5 py-0.5 bg-[#0F172A] text-white rounded">spacing-md</span>
+                <span class="font-mono text-[10px] px-1.5 py-0.5 bg-[#475569] text-white rounded">radius-sm</span>
+              </div>
+              <span class="font-mono text-[11px] font-semibold px-2 py-1 bg-white border border-[#CBD5E1] rounded">Developer</span>
+            </div>
+          </div>
+
+          <!-- Benefit 4: LIVE Design Token Controller -->
+          <div class="bg-white border-2 border-[#0052CC] rounded-lg p-3.5 crisp-shadow-blue flex-1 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="font-bold text-sm text-[#0052CC]">4. Easy Scalability (Live Token Demo)</span>
+                <span class="font-mono text-[10px] px-1.5 py-0.5 bg-[#F8FAFC] border border-[#0052CC] text-[#0052CC] rounded">INTERACTIVE</span>
+              </div>
+              <p class="text-[11px] text-[#475569] mb-3">Token တစ်ခုပြောင်းလိုက်ရုံနဲ့ Web ရော Mobile ပါ ချက်ချင်း Update ဖြစ်သွားမယ်။</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <!-- Color Tokens -->
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-xs text-[#0F172A]">--color-primary:</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setDemoColor('#0052CC', this)" class="color-token-btn px-2 py-1 rounded border-2 border-[#0F172A] text-[10px] font-mono text-white bg-[#0052CC]">Blue</button>
+                  <button type="button" onclick="setDemoColor('#0F172A', this)" class="color-token-btn px-2 py-1 rounded border border-[#CBD5E1] text-[10px] font-mono text-white bg-[#0F172A]">Navy</button>
+                  <button type="button" onclick="setDemoColor('#3730A3', this)" class="color-token-btn px-2 py-1 rounded border border-[#CBD5E1] text-[10px] font-mono text-white bg-[#3730A3]">Indigo</button>
+                </div>
+              </div>
+              <!-- Radius Tokens -->
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-xs text-[#0F172A]">--border-radius:</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="setDemoRadius('0px', this)" class="radius-token-btn px-2.5 py-1 rounded border border-[#CBD5E1] bg-[#F8FAFC] text-[11px] font-mono text-[#0F172A]">0px</button>
+                  <button type="button" onclick="setDemoRadius('6px', this)" class="radius-token-btn px-2.5 py-1 rounded border-2 border-[#0052CC] bg-[#F8FAFC] text-[11px] font-mono text-[#0052CC] font-semibold">6px</button>
+                  <button type="button" onclick="setDemoRadius('999px', this)" class="radius-token-btn px-2.5 py-1 rounded border border-[#CBD5E1] bg-[#F8FAFC] text-[11px] font-mono text-[#0F172A]">999px</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Benefit 1 (Web + Mobile Live Synced Mockups) -->
+        <div class="lg:col-span-7 bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-sm text-[#0F172A]">1. Visual &amp; Functional Consistency (Web + Mobile Sync)</span>
+            <span class="font-mono text-[11px] text-[#475569]">100% Shared Tokens</span>
+          </div>
+
+          <div class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center bg-[#F8FAFC] border border-[#E2E8F0] rounded-md p-4">
+            <!-- Mini Web Browser -->
+            <div class="sm:col-span-8 bg-white border border-[#CBD5E1] rounded-md overflow-hidden shadow-sm">
+              <div class="bg-[#F8FAFC] border-b border-[#E2E8F0] px-3 py-1.5 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#CBD5E1]"></span>
+                <span class="w-2 h-2 rounded-full bg-[#CBD5E1]"></span>
+                <span class="w-2 h-2 rounded-full bg-[#CBD5E1]"></span>
+                <span class="ml-2 font-mono text-[10px] text-[#475569]">app.company.com/dashboard</span>
+              </div>
+              <div class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-sm text-[#0F172A]">Web Dashboard</span>
+                  <span class="token-badge text-[10px] font-mono text-white px-2 py-0.5">LIVE</span>
+                </div>
+                <div class="token-card border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                  <div class="text-xs font-semibold text-[#0F172A]">Monthly Revenue</div>
+                  <div class="token-accent-text text-xl font-bold font-mono mt-0.5">$48,200</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="token-btn text-white text-xs font-medium px-3.5 py-1.5">
+                    Create Report
+                  </button>
+                  <button type="button" class="token-card token-accent-border token-accent-text border bg-white text-xs font-medium px-3 py-1.5">
+                    Export CSV
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mini Mobile App -->
+            <div class="sm:col-span-4 bg-white border-2 border-[#0F172A] rounded-2xl overflow-hidden shadow-sm max-w-[180px] mx-auto w-full">
+              <div class="bg-[#0F172A] h-4 flex items-center justify-center">
+                <div class="w-10 h-1 bg-[#475569] rounded-full"></div>
+              </div>
+              <div class="p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-xs text-[#0F172A]">Mobile App</span>
+                  <span class="token-badge text-[9px] font-mono text-white px-1.5 py-0.5">iOS</span>
+                </div>
+                <div class="token-card border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                  <div class="text-[10px] text-[#475569]">Revenue</div>
+                  <div class="token-accent-text text-sm font-bold font-mono">$48,200</div>
+                </div>
+                <button type="button" class="token-btn w-full text-white text-[11px] font-medium py-1.5">
+                  Create Report
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs text-[#475569]">Web ရော Mobile App မှာပါ တူညီတဲ့ Look &amp; Feel ရရှိပြီး User တွေအတွက် ယုံကြည်မှု (Brand Trust) တက်လာမယ်။</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 5: DESIGN SYSTEM တစ်ခုမှာ ဘာတွေပါဝင်လဲ? (7:00 – 8:30)   -->
+    <!-- ============================================================ -->
+    <section class="slide w-full max-w-6xl h-full flex-col justify-center gap-4" data-index="4" data-title="5. Design System တစ်ခုမှာ ဘာတွေပါဝင်လဲ?" data-time="7:00 – 8:30">
+      <div>
+        <span class="font-mono text-xs text-[#0052CC] font-semibold">SECTION 05 // ARCHITECTURE</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-[#0F172A]">Design System တစ်ခုမှာ ဘာတွေပါဝင်လဲ?</h2>
+      </div>
+
+      <!-- 3-Column Architectural Visual -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+
+        <!-- Column 1: Design Tokens -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs px-2 py-0.5 bg-[#0052CC] text-white rounded">01</span>
+              <span class="font-mono text-[11px] text-[#475569]">Foundation</span>
+            </div>
+            <h3 class="font-bold text-base text-[#0F172A]">Design Tokens</h3>
+          </div>
+
+          <div class="space-y-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3">
+            <!-- Colors -->
+            <div>
+              <div class="font-mono text-[10px] text-[#475569] mb-1">COLORS</div>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 h-7 rounded bg-[#0052CC] border border-[#CBD5E1]" title="#0052CC"></div>
+                <div class="flex-1 h-7 rounded bg-[#0F172A] border border-[#CBD5E1]" title="#0F172A"></div>
+                <div class="flex-1 h-7 rounded bg-[#475569] border border-[#CBD5E1]" title="#475569"></div>
+                <div class="flex-1 h-7 rounded bg-[#F8FAFC] border border-[#CBD5E1]" title="#F8FAFC"></div>
+              </div>
+            </div>
+            <!-- Typography -->
+            <div>
+              <div class="font-mono text-[10px] text-[#475569] mb-1">TYPOGRAPHY SCALE</div>
+              <div class="space-y-0.5 bg-white border border-[#E2E8F0] rounded p-2">
+                <div class="text-base font-bold text-[#0F172A]">H1 Heading (24px)</div>
+                <div class="text-sm font-semibold text-[#0F172A]">H2 Subheading (18px)</div>
+                <div class="text-xs text-[#475569]">Body Regular (14px)</div>
+              </div>
+            </div>
+            <!-- Spacing -->
+            <div>
+              <div class="font-mono text-[10px] text-[#475569] mb-1">SPACING SCALE</div>
+              <div class="flex items-end gap-2 font-mono text-[10px] text-[#0052CC]">
+                <div class="flex flex-col items-center"><div class="w-3 h-1 bg-[#0052CC]"></div><span>4px</span></div>
+                <div class="flex flex-col items-center"><div class="w-4 h-2 bg-[#0052CC]"></div><span>8px</span></div>
+                <div class="flex flex-col items-center"><div class="w-6 h-4 bg-[#0052CC]"></div><span>16px</span></div>
+                <div class="flex flex-col items-center"><div class="w-8 h-6 bg-[#0052CC]"></div><span>24px</span></div>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs text-[#475569]">Colors, Typography, Spacing, Border Radius စတဲ့ အခြေခံအကျဆုံး တန်ဖိုးများ။</p>
+        </div>
+
+        <!-- Column 2: Component Library (Atomic Design) -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs px-2 py-0.5 bg-[#0052CC] text-white rounded">02</span>
+              <span class="font-mono text-[11px] text-[#475569]">Atomic Design</span>
+            </div>
+            <h3 class="font-bold text-base text-[#0F172A]">Component Library</h3>
+          </div>
+
+          <div class="space-y-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3">
+            <!-- Atom -->
+            <div class="bg-white border border-[#CBD5E1] rounded p-2">
+              <div class="font-mono text-[10px] text-[#0052CC] font-semibold mb-1.5">ATOMS</div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 bg-[#0052CC] text-white text-[11px] rounded">Button</span>
+                <span class="px-2.5 py-1 border border-[#CBD5E1] text-[#475569] text-[11px] rounded bg-[#F8FAFC]">Input...</span>
+              </div>
+            </div>
+            <div class="text-center font-mono text-xs text-[#475569]">↓</div>
+            <!-- Molecule -->
+            <div class="bg-white border border-[#CBD5E1] rounded p-2">
+              <div class="font-mono text-[10px] text-[#0052CC] font-semibold mb-1.5">MOLECULE (Search Bar)</div>
+              <div class="flex items-center gap-1">
+                <div class="flex-1 px-2 py-1 border border-[#CBD5E1] rounded text-[10px] text-[#475569] bg-[#F8FAFC]">Search docs...</div>
+                <span class="px-2 py-1 bg-[#0052CC] text-white text-[10px] rounded">Go</span>
+              </div>
+            </div>
+            <div class="text-center font-mono text-xs text-[#475569]">↓</div>
+            <!-- Organism -->
+            <div class="bg-white border border-[#CBD5E1] rounded p-2">
+              <div class="font-mono text-[10px] text-[#0052CC] font-semibold mb-1.5">ORGANISM (Navbar)</div>
+              <div class="flex items-center justify-between border border-[#E2E8F0] rounded px-2 py-1 bg-[#F8FAFC]">
+                <span class="font-mono text-[10px] font-bold">LOGO</span>
+                <div class="flex items-center gap-1">
+                  <span class="w-10 h-3 border border-[#CBD5E1] bg-white rounded"></span>
+                  <span class="w-5 h-3 bg-[#0052CC] rounded"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="text-xs text-[#475569]">Button, Input, Card, Navbar စတဲ့ ပြန်သုံးလို့ရတဲ့ UI အစိတ်အပိုင်းများ။</p>
+        </div>
+
+        <!-- Column 3: Usage Guidelines & Docs -->
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="font-mono text-xs px-2 py-0.5 bg-[#0052CC] text-white rounded">03</span>
+              <span class="font-mono text-[11px] text-[#475569]">Rules &amp; a11y</span>
+            </div>
+            <h3 class="font-bold text-base text-[#0F172A]">Usage Guidelines &amp; Docs</h3>
+          </div>
+
+          <div class="space-y-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3">
+            <!-- Do -->
+            <div class="bg-white border border-emerald-300 rounded p-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-[11px] font-bold text-emerald-700">DO ✅ (1 Primary CTA)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 bg-[#0052CC] text-white text-[11px] rounded font-medium">Save</span>
+                <span class="px-2.5 py-1 border border-[#CBD5E1] text-[#475569] text-[11px] rounded">Cancel</span>
+              </div>
+            </div>
+            <!-- Don't -->
+            <div class="bg-white border border-red-300 rounded p-2.5">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="font-mono text-[11px] font-bold text-red-700">DON'T ❌ (Competing CTAs)</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-1 bg-[#0052CC] text-white text-[10px] rounded">Save</span>
+                <span class="px-2 py-1 bg-[#0052CC] text-white text-[10px] rounded">Publish</span>
+                <span class="px-2 py-1 bg-[#0052CC] text-white text-[10px] rounded">Delete</span>
+              </div>
+            </div>
+            <!-- Accessibility Badge -->
+            <div class="flex items-center justify-between bg-white border border-[#CBD5E1] rounded px-2.5 py-1.5 font-mono text-[11px]">
+              <span class="text-[#0F172A] font-semibold">WCAG AA Contrast</span>
+              <span class="px-1.5 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded">7.2:1 PASS</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-[#475569]">ဘယ်နေရာမှာ သုံးရမယ်/မသုံးရဘူး (Do's &amp; Don'ts) နဲ့ Accessibility စည်းမျဉ်းများ။</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 6: လက်တွေ့ ဥပမာများနှင့် ဘယ်အချိန်မှာ စသုံးသင့်လဲ?     -->
+    <!-- ============================================================ -->
+    <section class="slide w-full max-w-6xl h-full flex-col justify-center gap-5" data-index="5" data-title="6. လက်တွေ့ ဥပမာများနှင့် ဘယ်အချိန်မှာ စသုံးသင့်လဲ?" data-time="8:30 – 10:00">
+      <div>
+        <span class="font-mono text-xs text-[#0052CC] font-semibold">SECTION 06 // REAL-WORLD &amp; DECISION GUIDE</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-[#0F172A]">လက်တွေ့ ဥပမာများနှင့် ဘယ်အချိန်မှာ စသုံးသင့်လဲ?</h2>
+      </div>
+
+      <!-- Top Section: 4 Real-World Examples -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow">
+          <div class="font-mono text-[11px] text-[#0052CC] font-semibold mb-1">GOOGLE</div>
+          <div class="font-bold text-base text-[#0F172A]">Material Design</div>
+          <p class="text-xs text-[#475569] mt-1.5">Android နှင့် Web App များအတွက် စနစ်တကျ ဖန်တီးထားသော Open-source စနစ်။</p>
+        </div>
+
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow">
+          <div class="font-mono text-[11px] text-[#0052CC] font-semibold mb-1">APPLE</div>
+          <div class="font-bold text-base text-[#0F172A]">Human Interface (HIG)</div>
+          <p class="text-xs text-[#475569] mt-1.5">iOS, macOS နှင့် Apple Ecosystem တစ်ခုလုံးအတွက် UI/UX စံနှုန်းများ။</p>
+        </div>
+
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow">
+          <div class="font-mono text-[11px] text-[#0052CC] font-semibold mb-1">ENTERPRISE</div>
+          <div class="font-bold text-base text-[#0F172A]">Ant Design</div>
+          <p class="text-xs text-[#475569] mt-1.5">Dashboard နှင့် Enterprise Web App များအတွက် အလွန်ပြည့်စုံသော UI စနစ်။</p>
+        </div>
+
+        <div class="bg-white border border-[#CBD5E1] rounded-lg p-4 crisp-shadow">
+          <div class="font-mono text-[11px] text-[#0052CC] font-semibold mb-1">MODERN WEB</div>
+          <div class="font-bold text-base text-[#0F172A]">Tailwind / shadcn/ui</div>
+          <p class="text-xs text-[#475569] mt-1.5">စိတ်ကြိုက်ပြင်ဆင်ရလွယ်ကူပြီး မြန်ဆန်စွာ တည်ဆောက်နိုင်သော Component စနစ်။</p>
+        </div>
+      </div>
+
+      <!-- Bottom Section: Practical Decision Split Card -->
+      <div class="bg-white border border-[#CBD5E1] rounded-lg crisp-shadow overflow-hidden">
+        <div class="bg-[#F8FAFC] border-b border-[#E2E8F0] px-4 py-2 font-mono text-xs font-semibold text-[#475569]">
+          WHEN TO BUILD YOUR OWN DESIGN SYSTEM?
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0]">
+          <!-- Left: Small MVP -->
+          <div class="p-5 flex flex-col justify-between gap-3">
+            <div>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#CBD5E1] text-[#475569]">CASE A</span>
+              <h3 class="font-bold text-lg text-[#0F172A] mt-2">Small MVP / Hackathon</h3>
+              <p class="text-xs md:text-sm text-[#475569] mt-1">အချိန်တိုအတွင်း Idea စမ်းသပ်မယ့် Project အသေးလေးတွေ</p>
+            </div>
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded p-3 text-sm font-medium text-[#0F172A]">
+              → ရှိပြီးသား UI Library ကို ယူသုံးပါ <span class="font-mono text-xs text-[#0052CC]">(Fast Ship)</span>
+            </div>
+          </div>
+
+          <!-- Right: Long-term Product -->
+          <div class="p-5 flex flex-col justify-between gap-3 bg-[#F8FAFC]/50">
+            <div>
+              <span class="font-mono text-xs px-2 py-0.5 rounded bg-[#0052CC] text-white">CASE B</span>
+              <h3 class="font-bold text-lg text-[#0F172A] mt-2">Long-term Product / Scaling Team</h3>
+              <p class="text-xs md:text-sm text-[#475569] mt-1">Team ကြီးလာမယ့် Project တွေ၊ Web + Mobile နှစ်ခုလုံး တွဲလုပ်မယ့်အခါ</p>
+            </div>
+            <div class="bg-white border-2 border-[#0052CC] rounded p-3 text-sm font-semibold text-[#0052CC]">
+              → ကိုယ်ပိုင် Design System တည်ဆောက်ပါ <span class="font-mono text-xs">(Scale &amp; Maintain)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- SLIDE 7: OUTRO & CALL TO ACTION (10:00 – 10:30)              -->
+    <!-- ============================================================ -->
+    <section class="slide w-full max-w-5xl h-full flex-col justify-center items-center gap-6 text-center" data-index="6" data-title="7. Outro &amp; Call to Action" data-time="10:00 – 10:30">
+      <div>
+        <span class="font-mono text-xs text-[#0052CC] font-semibold">SECTION 07 // SUMMARY &amp; DISCUSSION</span>
+        <h2 class="text-2xl md:text-3xl font-bold text-[#0F172A] mt-1">အနှစ်ချုပ် (Quick Recap)</h2>
+        <p class="text-sm md:text-base text-[#475569] mt-2">
+          Design System ဆိုတာ အလှအပအတွက်တင်မဟုတ်ဘဲ ရေရှည်အတွက် ရင်းနှီးမြှုပ်နှံမှုတစ်ခု ဖြစ်ပါတယ်။
+        </p>
+      </div>
+
+      <!-- Bold Recap Equation -->
+      <div class="w-full bg-white border border-[#CBD5E1] rounded-lg p-6 md:p-8 crisp-shadow flex flex-wrap items-center justify-center gap-3 md:gap-4 font-mono">
+        <span class="px-4 py-2.5 rounded border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] font-bold text-base md:text-xl">
+          [ Speed ]
+        </span>
+        <span class="text-xl font-bold text-[#475569]">+</span>
+        <span class="px-4 py-2.5 rounded border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] font-bold text-base md:text-xl">
+          [ Consistency ]
+        </span>
+        <span class="text-xl font-bold text-[#475569]">+</span>
+        <span class="px-4 py-2.5 rounded border border-[#CBD5E1] bg-[#F8FAFC] text-[#0F172A] font-bold text-base md:text-xl">
+          [ Scalability ]
+        </span>
+        <span class="text-xl font-bold text-[#475569]">=</span>
+        <span class="px-5 py-2.5 rounded bg-[#0052CC] text-white font-bold text-base md:text-xl crisp-shadow">
+          Design System
+        </span>
+      </div>
+
+      <!-- Engagement Card -->
+      <div class="w-full max-w-3xl bg-[#F8FAFC] border-2 border-[#0052CC] rounded-lg p-5 md:p-6 crisp-shadow-blue">
+        <div class="font-mono text-xs font-semibold text-[#0052CC] mb-2">QUESTION FOR YOU // COMMENT BELOW</div>
+        <p class="text-base md:text-lg font-bold text-[#0F172A] leading-relaxed">
+          "လက်ရှိ Project တွေမှာ ဘယ် Design System ဒါမှမဟုတ် UI Library ကို အသုံးအများဆုံးလဲ? Comment မှာ ပြောပြသွားပါဦး!"
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+  <footer class="h-14 shrink-0 border-t border-[#E2E8F0] bg-white px-4 md:px-6 flex items-center justify-between gap-3 z-50">
+    <!-- Prev Button -->
+    <button id="prevBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#0052CC] hover:text-[#0052CC] text-xs font-semibold text-[#0F172A] transition-colors disabled:opacity-40 disabled:pointer-events-none">
+      <span>←</span>
+      <span class="hidden sm:inline">Prev</span>
+    </button>
+
+    <!-- Clickable Numbered Jump Pills -->
+    <div class="flex items-center overflow-x-auto py-1">
+      <div id="pillContainer" class="flex items-center gap-1.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Right Controls: Next + Fullscreen -->
+    <div class="flex items-center gap-2">
+      <button id="nextBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-[#0052CC] bg-[#0052CC] hover:bg-[#0043A8] text-xs font-semibold text-white transition-colors disabled:opacity-40 disabled:pointer-events-none">
+        <span class="hidden sm:inline">Next</span>
+        <span>→</span>
+      </button>
+
+      <button id="fullscreenBtn" type="button" title="Toggle Fullscreen for Recording" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#0052CC] text-xs font-mono text-[#475569] hover:text-[#0052CC] transition-colors">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+        </svg>
+        <span class="hidden md:inline">REC FULL</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== PRESENTATION LOGIC ==================== -->
+  <script>
+    // --- Slide Navigation State ---
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const slideCounter = document.getElementById('slideCounter');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const pillContainer = document.getElementById('pillContainer');
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+    let currentIndex = 0;
+
+    // Build Numbered Jump Pills (Numbers only)
+    function renderPills() {
+      pillContainer.innerHTML = '';
+      slides.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = idx + 1;
+        btn.className = idx === currentIndex
+          ? 'w-7 h-7 rounded font-mono text-xs font-bold bg-[#0052CC] text-white border border-[#0052CC] transition-all'
+          : 'w-7 h-7 rounded font-mono text-xs font-medium bg-[#F8FAFC] text-[#475569] border border-[#CBD5E1] hover:border-[#0052CC] hover:text-[#0052CC] transition-all';
+        btn.addEventListener('click', () => goToSlide(idx));
+        pillContainer.appendChild(btn);
+      });
+    }
+
+    // Navigate to Slide
+    function goToSlide(index) {
+      if (index < 0 || index >= slides.length) return;
+      slides[currentIndex].classList.remove('active');
+      currentIndex = index;
+      const activeSlide = slides[currentIndex];
+      activeSlide.classList.add('active');
+
+      // Update Top Bar Slide Number (e.g., 01 / 07)
+      slideCounter.textContent = String(currentIndex + 1).padStart(2, '0');
+
+      // Update Buttons
+      prevBtn.disabled = currentIndex === 0;
+      nextBtn.disabled = currentIndex === slides.length - 1;
+
+      renderPills();
+    }
+
+    prevBtn.addEventListener('click', () => goToSlide(currentIndex - 1));
+    nextBtn.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+    // Keyboard Navigation (Left / Right Arrows)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        goToSlide(currentIndex + 1);
+      } else if (e.key === 'ArrowLeft') {
+        goToSlide(currentIndex - 1);
+      }
+    });
+
+    // Fullscreen Toggle with error handling
+    fullscreenBtn.addEventListener('click', () => {
+      try {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen();
+        } else {
+          document.exitFullscreen();
+        }
+      } catch (err) {
+        console.warn('Fullscreen not supported or blocked:', err);
+      }
+    });
+
+    // --- SLIDE 1: Chaos vs Order Toggle ---
+    const s1ToggleBtn = document.getElementById('s1ToggleBtn');
+    const s1ToggleKnob = document.getElementById('s1ToggleKnob');
+    const s1ModeLabel = document.getElementById('s1ModeLabel');
+    const s1CaptionText = document.getElementById('s1CaptionText');
+    let dsApplied = false;
+
+    s1ToggleBtn.addEventListener('click', () => {
+      dsApplied = !dsApplied;
+      s1ToggleBtn.setAttribute('aria-checked', String(dsApplied));
+
+      const cardA = document.getElementById('s1CardA');
+      const cardB = document.getElementById('s1CardB');
+      const cardC = document.getElementById('s1CardC');
+      const titleA = document.getElementById('s1TitleA');
+      const titleB = document.getElementById('s1TitleB');
+      const titleC = document.getElementById('s1TitleC');
+      const btnA = document.getElementById('s1BtnA');
+      const btnB = document.getElementById('s1BtnB');
+      const btnC = document.getElementById('s1BtnC');
+
+      if (dsApplied) {
+        // Unified Order State
+        s1ToggleBtn.classList.replace('bg-[#CBD5E1]', 'bg-[#0052CC]');
+        s1ToggleKnob.classList.add('translate-x-6');
+        s1ModeLabel.textContent = 'STATUS: UNIFIED UI (ORDER)';
+        s1ModeLabel.className = 'ml-2 font-mono text-xs font-semibold text-[#0052CC] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded';
+        s1CaptionText.textContent = 'Design System သုံးလိုက်တဲ့အခါ Page အားလုံး တူညီတဲ့ Color, Typography, Radius နဲ့ Spacing ဖြစ်သွားပါပြီ။';
+
+        const unifiedCard = 'chaos-item border border-[#CBD5E1] bg-[#F8FAFC] p-5 rounded-md flex flex-col justify-between gap-4';
+        const unifiedTitle = 'chaos-item font-sans text-base font-bold text-[#0F172A]';
+        const unifiedBtn = 'chaos-item w-full py-2 px-4 bg-[#0052CC] text-white text-xs font-semibold rounded-md font-sans';
+
+        cardA.className = unifiedCard;
+        cardB.className = unifiedCard;
+        cardC.className = unifiedCard;
+
+        titleA.className = unifiedTitle;
+        titleB.className = unifiedTitle;
+        titleC.className = unifiedTitle;
+
+        btnA.className = unifiedBtn;
+        btnB.className = unifiedBtn;
+        btnC.className = unifiedBtn;
+      } else {
+        // Chaos State
+        s1ToggleBtn.classList.replace('bg-[#0052CC]', 'bg-[#CBD5E1]');
+        s1ToggleKnob.classList.remove('translate-x-6');
+        s1ModeLabel.textContent = 'STATUS: UI DEBT (CHAOS)';
+        s1ModeLabel.className = 'ml-2 font-mono text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded';
+        s1CaptionText.textContent = 'Page တစ်ခုနဲ့တစ်ခု Button အရောင်၊ Font size နဲ့ Padding တွေ မညီညာဖြစ်နေခြင်း (UI Debt)';
+
+        cardA.className = 'chaos-item border border-[#CBD5E1] bg-[#F8FAFC] p-4 rounded-none flex flex-col justify-between gap-4';
+        cardB.className = 'chaos-item border-2 border-dashed border-[#94A3B8] bg-[#F8FAFC] p-6 rounded-2xl flex flex-col justify-between gap-4';
+        cardC.className = 'chaos-item border border-[#CBD5E1] bg-[#F8FAFC] p-3 rounded-lg flex flex-col justify-between gap-4';
+
+        titleA.className = 'chaos-item font-serif text-lg font-bold text-[#0F172A]';
+        titleB.className = 'chaos-item text-sm uppercase tracking-widest font-semibold text-purple-800';
+        titleC.className = 'chaos-item text-xl italic font-medium text-teal-700';
+
+        btnA.className = 'chaos-item w-fit px-3 py-1.5 bg-emerald-600 text-white text-xs rounded-full font-serif';
+        btnB.className = 'chaos-item w-full py-3 bg-orange-500 text-white text-base font-bold rounded-none';
+        btnC.className = 'chaos-item w-fit px-6 py-2 bg-pink-600 text-white text-xs rounded-md tracking-wider';
+      }
+    });
+
+    // --- SLIDE 2: Interactive Layer Selection ---
+    const layerData = {
+      ds: {
+        title: 'Design System (Single Source of Truth)',
+        body: 'Style Guide နဲ့ UI Kit သက်သက်မဟုတ်ဘဲ Reusable Components, Design Tokens, Usage Guidelines နဲ့ Code တွေအားလုံးကို တစ်နေရာတည်းမှာ စုစည်းထားတဲ့ စနစ်ဖြစ်ပါတယ်။'
+      },
+      uikit: {
+        title: 'UI Kit (Reusable Components)',
+        body: 'Button, Input, Card, Modal စတဲ့ Figma/Sketch ထဲက ပြန်သုံးလို့ရတဲ့ UI အစိတ်အပိုင်းများ စုစည်းမှုဖြစ်ပါတယ်။'
+      },
+      style: {
+        title: 'Style Guide (Visual Standards)',
+        body: 'Brand Colors, Typography, Logo အသုံးပြုပုံ စတဲ့ အမြင်ပိုင်းဆိုင်ရာ အခြေခံစည်းမျဉ်းများ သတ်မှတ်ချက်ဖြစ်ပါတယ်။'
+      }
+    };
+
+    function selectLayer(key) {
+      ['ds', 'uikit', 'style'].forEach((id) => {
+        const el = document.getElementById('layer-' + id);
+        if (id === key) {
+          el.classList.add('border-2', 'border-[#0052CC]');
+          el.classList.remove('border', 'border-[#CBD5E1]');
+        } else {
+          el.classList.remove('border-2', 'border-[#0052CC]');
+          el.classList.add('border', 'border-[#CBD5E1]');
+        }
+      });
+      document.getElementById('layerDescTitle').textContent = layerData[key].title;
+      document.getElementById('layerDescBody').textContent = layerData[key].body;
+    }
+
+    // --- SLIDE 4: Live Design Token Controller ---
+    function setDemoColor(hex, btnEl) {
+      document.documentElement.style.setProperty('--demo-primary', hex);
+      document.querySelectorAll('.color-token-btn').forEach((b) => {
+        b.classList.remove('border-2', 'border-[#0F172A]');
+        b.classList.add('border', 'border-[#CBD5E1]');
+      });
+      btnEl.classList.remove('border', 'border-[#CBD5E1]');
+      btnEl.classList.add('border-2', 'border-[#0F172A]');
+    }
+
+    function setDemoRadius(val, btnEl) {
+      document.documentElement.style.setProperty('--demo-radius', val);
+      document.querySelectorAll('.radius-token-btn').forEach((b) => {
+        b.classList.remove('border-2', 'border-[#0052CC]', 'text-[#0052CC]', 'font-semibold');
+        b.classList.add('border', 'border-[#CBD5E1]', 'text-[#0F172A]');
+      });
+      btnEl.classList.remove('border', 'border-[#CBD5E1]', 'text-[#0F172A]');
+      btnEl.classList.add('border-2', 'border-[#0052CC]', 'text-[#0052CC]', 'font-semibold');
+    }
+
+    // Initialize
+    goToSlide(0);
+  </script>
+</body>
+</html>

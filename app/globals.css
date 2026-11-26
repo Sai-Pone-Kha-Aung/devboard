@@ -1,0 +1,244 @@
+@import "tailwindcss";
+@import "highlight.js/styles/github.min.css";
+
+/* ==================== 1. DESIGN SYSTEM TOKENS ==================== */
+:root {
+  /* Surfaces */
+  --ds-canvas: #FFFFFF;
+  --ds-surface: #F8FAFC;
+  --ds-surface-muted: #F1F5F9;
+  --ds-inverse: #0F172A;
+
+  /* Ink / Text */
+  --ds-ink: #0F172A;
+  --ds-ink-body: #334155;
+  --ds-ink-muted: #475569;
+  --ds-ink-inverse: #FFFFFF;
+
+  /* Borders */
+  --ds-border: #CBD5E1;
+  --ds-border-subtle: #E2E8F0;
+
+  /* Brand Accent */
+  --ds-accent: #0052CC;
+  --ds-accent-hover: #0043A8;
+  --ds-accent-soft: #EFF6FF;
+  --ds-accent-ring: rgba(37, 99, 235, 0.55);
+
+  /* Semantic Status */
+  --ds-danger: #DC2626;
+  --ds-danger-border: #EF4444;
+
+  /* Drawing Pen Palette */
+  --ds-pen-red: #EF4444;
+  --ds-pen-blue: #2563EB;
+  --ds-pen-navy: #0F172A;
+  --ds-pen-highlighter: #FACC15;
+
+  /* Elevation */
+  --ds-shadow-crisp: 3px 3px 0px #E2E8F0;
+  --ds-shadow-crisp-accent: 3px 3px 0px #0052CC;
+}
+
+@theme inline {
+  /* Semantic Color Utilities */
+  --color-canvas: var(--ds-canvas);
+  --color-surface: var(--ds-surface);
+  --color-surface-muted: var(--ds-surface-muted);
+  --color-inverse: var(--ds-inverse);
+
+  --color-ink: var(--ds-ink);
+  --color-ink-body: var(--ds-ink-body);
+  --color-ink-muted: var(--ds-ink-muted);
+  --color-ink-inverse: var(--ds-ink-inverse);
+
+  --color-line: var(--ds-border);
+  --color-line-subtle: var(--ds-border-subtle);
+
+  --color-accent: var(--ds-accent);
+  --color-accent-hover: var(--ds-accent-hover);
+  --color-accent-soft: var(--ds-accent-soft);
+
+  --color-danger: var(--ds-danger);
+  --color-danger-border: var(--ds-danger-border);
+
+  --color-pen-red: var(--ds-pen-red);
+  --color-pen-blue: var(--ds-pen-blue);
+  --color-pen-navy: var(--ds-pen-navy);
+  --color-pen-highlighter: var(--ds-pen-highlighter);
+
+  /* Typography */
+  --font-sans: var(--font-inter), var(--font-noto-myanmar), sans-serif;
+  --font-myanmar: var(--font-noto-myanmar), var(--font-inter), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+}
+
+/* ==================== 2. BASE STYLES ==================== */
+body {
+  font-family: var(--font-inter), var(--font-noto-myanmar), sans-serif;
+  background-color: var(--ds-canvas);
+  color: var(--ds-ink);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.5;
+}
+
+/* ==================== 3. SURFACE & ELEVATION UTILITIES ==================== */
+.bg-dev-grid {
+  background-image: radial-gradient(var(--ds-border) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.crisp-shadow {
+  box-shadow: var(--ds-shadow-crisp);
+}
+
+.crisp-shadow-blue {
+  box-shadow: var(--ds-shadow-crisp-accent);
+}
+
+/* ==================== 4. MARKDOWN TYPOGRAPHY ==================== */
+.md-content {
+  color: var(--ds-ink);
+  line-height: 1.75;
+  font-size: 0.96rem;
+}
+
+.md-content h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: var(--ds-ink);
+  margin-top: 0.25rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--ds-border-subtle);
+  line-height: 1.5;
+}
+
+.md-content h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--ds-accent);
+  margin-top: 1.6rem;
+  margin-bottom: 0.75rem;
+  line-height: 1.5;
+}
+
+.md-content h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ds-ink);
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.5;
+}
+
+.md-content p {
+  margin-bottom: 1rem;
+  color: var(--ds-ink-body);
+}
+
+.md-content ul,
+.md-content ol {
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+}
+
+.md-content ul {
+  list-style-type: disc;
+}
+
+.md-content ol {
+  list-style-type: decimal;
+}
+
+.md-content li {
+  margin-bottom: 0.4rem;
+  color: var(--ds-ink-body);
+}
+
+.md-content blockquote {
+  border-left: 4px solid var(--ds-accent);
+  background-color: var(--ds-surface);
+  padding: 0.75rem 1rem;
+  margin: 1rem 0;
+  border-radius: 0 6px 6px 0;
+  color: var(--ds-ink-muted);
+}
+
+.md-content code:not(pre code) {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 0.85em;
+  background-color: var(--ds-surface-muted);
+  color: var(--ds-accent);
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  border: 1px solid var(--ds-border-subtle);
+}
+
+.md-content pre {
+  background-color: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 8px;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.md-content pre code {
+  background: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.md-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.9rem;
+}
+
+.md-content th,
+.md-content td {
+  border: 1px solid var(--ds-border);
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+}
+
+.md-content th {
+  background-color: var(--ds-surface);
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+
+.md-content hr {
+  border: none;
+  border-top: 2px dashed var(--ds-border);
+  margin: 1.75rem 0;
+}
+
+.md-content a {
+  color: var(--ds-accent);
+  text-decoration: underline;
+}
+
+.md-slide-mode {
+  font-size: 1.08rem;
+}
+
+.md-slide-mode h1 {
+  font-size: 2.15rem;
+}
+
+.md-slide-mode h2 {
+  font-size: 1.55rem;
+}

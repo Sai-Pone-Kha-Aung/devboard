@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "codegraph": {
+      "command": "/Users/y2k/development/y2kdevhub/node_modules/.bin/codegraph",
+      "args": [
+        "serve",
+        "--mcp",
+        "--path",
+        "/Users/y2k/development/y2kdevhub"
+      ]
+    }
+  }
+}

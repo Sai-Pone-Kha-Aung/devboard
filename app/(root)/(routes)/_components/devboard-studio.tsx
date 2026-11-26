@@ -1,0 +1,846 @@
+'use client';
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type PointerEvent,
+  type ReactElement,
+} from 'react';
+import { Toast } from '@/components/ui';
+import { cn } from '@/lib/cn';
+import { useToast } from '../_hooks/use-toast';
+import { BRUSH_SIZE_ORDER } from '../_lib/draw-tools';
+import {
+  SAMPLE_HTML,
+  SAMPLE_MARKDOWN,
+  splitMarkdownSlides,
+} from '../_lib/samples';
+import {
+  getActiveRedoStrokes,
+  getActiveSlideKey,
+  getActiveStrokes,
+  isDrawColorKey,
+  PAGE_BADGE_MAP,
+  type BoardPage,
+  type BrushSize,
+  type DrawColorKey,
+  type DrawToolKey,
+  type Stroke,
+  type StrokePoint,
+} from '../_lib/types';
+import { BlankStage } from './blank-stage';
+import { BottomBar } from './bottom-bar';
+import { DrawOverlay } from './draw-overlay';
+import { DropOverlay } from './drop-overlay';
+import { HtmlStage } from './html-stage';
+import { MarkdownStage } from './markdown-stage';
+import { TopBar } from './top-bar';
+import { WelcomeStage } from './welcome-stage';
+
+const INITIAL_PAGES: BoardPage[] = [
+  {
+    id: 'welcome-1',
+    type: 'welcome',
+    title: 'Welcome to DevBoard',
+    strokesBySlide: {},
+    redoBySlide: {},
+  },
+];
+
+interface BridgeKeydownMessage {
+  readonly type: 'devboard-keydown';
+  readonly key: string;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}
+
+interface BridgeSlideChangeMessage {
+  readonly type: 'devboard-slide-change';
+  readonly slideKey: string;
+  readonly hasInternalSlides: boolean;
+}
+
+function isBridgeKeydownMessage(data: unknown): data is BridgeKeydownMessage {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate.type === 'devboard-keydown' &&
+    typeof candidate.key === 'string' &&
+    typeof candidate.ctrlKey === 'boolean' &&
+    typeof candidate.metaKey === 'boolean' &&
+    typeof candidate.shiftKey === 'boolean'
+  );
+}
+
+function isBridgeSlideChangeMessage(
+  data: unknown,
+): data is BridgeSlideChangeMessage {
+  if (typeof data !== 'object' || data === null) return false;
+  const candidate = data as Record<string, unknown>;
+  return (
+    candidate.type === 'devboard-slide-change' &&
+    typeof candidate.slideKey === 'string' &&
+    candidate.slideKey.length > 0 &&
+    typeof candidate.hasInternalSlides === 'boolean'
+  );
+}
+
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 2.5;
+const ZOOM_STEP = 0.25;
+
+export function DevBoardStudio(): ReactElement {
+  const [pages, setPages] = useState<BoardPage[]>(INITIAL_PAGES);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [penMode, setPenMode] = useState(false);
+  const [currentToolKey, setCurrentToolKey] = useState<DrawToolKey>('red');
+  const [activeColorKey, setActiveColorKey] = useState<DrawColorKey>('red');
+  const [brushSize, setBrushSize] = useState<BrushSize>('md');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<StrokePoint>({ x: 0, y: 0 });
+  const [isSpacePanning, setIsSpacePanning] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const stageRef = useRef<HTMLElement | null>(null);
+  const htmlIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const markdownScrollRef = useRef<HTMLDivElement | null>(null);
+  const dragCounterRef = useRef(0);
+  const panDragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
+  const { message: toastMessage, showToast } = useToast();
+
+  const currentPage = pages[currentIndex] ?? pages[0];
+
+  const addPage = useCallback((newPage: BoardPage): void => {
+    setPages((prev) => {
+      const next = [...prev, newPage];
+      setCurrentIndex(next.length - 1);
+      return next;
+    });
+  }, []);
+
+  const removePage = useCallback(
+    (index: number): void => {
+      setPages((prev) => {
+        if (prev.length <= 1) {
+          showToast('Cannot remove the last remaining page');
+          return prev;
+        }
+        const next = prev.filter((_, idx) => idx !== index);
+        setCurrentIndex(Math.min(index, next.length - 1));
+        showToast('Page removed');
+        return next;
+      });
+    },
+    [showToast],
+  );
+
+  const addBlankBoard = useCallback((): void => {
+    setPages((prev) => {
+      const boardCount = prev.filter((p) => p.type === 'blank').length + 1;
+      const next: BoardPage[] = [
+        ...prev,
+        {
+          id: `blank-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          type: 'blank',
+          title: `Whiteboard ${boardCount}`,
+          strokesBySlide: {},
+          redoBySlide: {},
+        },
+      ];
+      setCurrentIndex(next.length - 1);
+      return next;
+    });
+    showToast('Blank whiteboard added');
+  }, [showToast]);
+
+  const loadSampleMarkdown = useCallback((): void => {
+    addPage({
+      id: `md-${Date.now()}`,
+      type: 'markdown',
+      title: 'devboard_demo.md',
+      content: SAMPLE_MARKDOWN,
+      fullstage: false,
+      slideMode: false,
+      mdSlideIndex: 0,
+      slides: splitMarkdownSlides(SAMPLE_MARKDOWN),
+      strokesBySlide: {},
+      redoBySlide: {},
+    });
+    showToast('Sample Markdown loaded');
+  }, [addPage, showToast]);
+
+  const loadSampleHtml = useCallback((): void => {
+    addPage({
+      id: `html-${Date.now()}`,
+      type: 'html',
+      title: 'interactive_demo.html',
+      content: SAMPLE_HTML,
+      fullstage: false,
+      activeSlideKey: 'default',
+      hasInternalSlides: false,
+      strokesBySlide: {},
+      redoBySlide: {},
+    });
+    showToast('Sample HTML loaded');
+  }, [addPage, showToast]);
+
+  const handleFiles = useCallback(
+    (fileList: FileList | null): void => {
+      if (!fileList || fileList.length === 0) return;
+      Array.from(fileList).forEach((file) => {
+        const lower = file.name.toLowerCase();
+        const isHtml = lower.endsWith('.html') || lower.endsWith('.htm');
+        const isMd = lower.endsWith('.md') || lower.endsWith('.markdown');
+
+        if (!isHtml && !isMd) {
+          showToast(`Unsupported file: ${file.name}`);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const text = typeof ev.target?.result === 'string' ? ev.target.result : '';
+          if (isHtml) {
+            addPage({
+              id: `html-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              type: 'html',
+              title: file.name,
+              content: text,
+              fullstage: false,
+              activeSlideKey: 'default',
+              hasInternalSlides: false,
+              strokesBySlide: {},
+              redoBySlide: {},
+            });
+          } else {
+            addPage({
+              id: `md-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              type: 'markdown',
+              title: file.name,
+              content: text,
+              fullstage: false,
+              slideMode: false,
+              mdSlideIndex: 0,
+              slides: splitMarkdownSlides(text),
+              strokesBySlide: {},
+              redoBySlide: {},
+            });
+          }
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+      });
+    },
+    [addPage, showToast],
+  );
+
+  const goToPage = useCallback((index: number): void => {
+    setPages((prev) => {
+      if (index >= 0 && index < prev.length) {
+        setCurrentIndex(index);
+      }
+      return prev;
+    });
+  }, []);
+
+  const selectDrawTool = useCallback((tool: DrawToolKey): void => {
+    if (isDrawColorKey(tool)) {
+      setActiveColorKey(tool);
+    }
+    setCurrentToolKey(tool);
+    setPenMode(true);
+  }, []);
+
+  const stepBrushSize = useCallback((delta: number): void => {
+    setBrushSize((prev) => {
+      const idx = BRUSH_SIZE_ORDER.indexOf(prev);
+      const nextIdx = Math.max(
+        0,
+        Math.min(BRUSH_SIZE_ORDER.length - 1, idx + delta),
+      );
+      return BRUSH_SIZE_ORDER[nextIdx] ?? prev;
+    });
+  }, []);
+
+  const stepZoom = useCallback((direction: number): void => {
+    setZoom((prev) => {
+      const next = Number(
+        Math.max(
+          MIN_ZOOM,
+          Math.min(MAX_ZOOM, prev + direction * ZOOM_STEP),
+        ).toFixed(2),
+      );
+      if (next <= 1) {
+        setPan({ x: 0, y: 0 });
+      }
+      return next;
+    });
+  }, []);
+
+  const resetZoom = useCallback((): void => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  const cycleBrushSize = useCallback((): void => {
+    setBrushSize((prev) => {
+      const idx = BRUSH_SIZE_ORDER.indexOf(prev);
+      return BRUSH_SIZE_ORDER[(idx + 1) % BRUSH_SIZE_ORDER.length] ?? 'md';
+    });
+  }, []);
+
+  const commitStroke = useCallback(
+    (stroke: Stroke): void => {
+      setPages((prev) =>
+        prev.map((page, idx) => {
+          if (idx !== currentIndex) return page;
+          const slideKey = getActiveSlideKey(page);
+          const existing = page.strokesBySlide[slideKey] ?? [];
+          return {
+            ...page,
+            strokesBySlide: {
+              ...page.strokesBySlide,
+              [slideKey]: [...existing, stroke],
+            },
+            redoBySlide: {
+              ...page.redoBySlide,
+              [slideKey]: [],
+            },
+          };
+        }),
+      );
+    },
+    [currentIndex],
+  );
+
+  const undoStroke = useCallback((): void => {
+    setPages((prev) =>
+      prev.map((page, idx) => {
+        if (idx !== currentIndex) return page;
+        const slideKey = getActiveSlideKey(page);
+        const existing = page.strokesBySlide[slideKey];
+        if (!existing || existing.length === 0) return page;
+        const popped = existing[existing.length - 1];
+        if (!popped) return page;
+        const existingRedo = page.redoBySlide[slideKey] ?? [];
+        return {
+          ...page,
+          strokesBySlide: {
+            ...page.strokesBySlide,
+            [slideKey]: existing.slice(0, -1),
+          },
+          redoBySlide: {
+            ...page.redoBySlide,
+            [slideKey]: [...existingRedo, popped],
+          },
+        };
+      }),
+    );
+  }, [currentIndex]);
+
+  const redoStroke = useCallback((): void => {
+    setPages((prev) =>
+      prev.map((page, idx) => {
+        if (idx !== currentIndex) return page;
+        const slideKey = getActiveSlideKey(page);
+        const existingRedo = page.redoBySlide[slideKey];
+        if (!existingRedo || existingRedo.length === 0) return page;
+        const restored = existingRedo[existingRedo.length - 1];
+        if (!restored) return page;
+        const existing = page.strokesBySlide[slideKey] ?? [];
+        return {
+          ...page,
+          strokesBySlide: {
+            ...page.strokesBySlide,
+            [slideKey]: [...existing, restored],
+          },
+          redoBySlide: {
+            ...page.redoBySlide,
+            [slideKey]: existingRedo.slice(0, -1),
+          },
+        };
+      }),
+    );
+  }, [currentIndex]);
+
+  const clearCurrentPageCanvas = useCallback((): void => {
+    setPages((prev) =>
+      prev.map((page, idx) => {
+        if (idx !== currentIndex) return page;
+        const slideKey = getActiveSlideKey(page);
+        return {
+          ...page,
+          strokesBySlide: {
+            ...page.strokesBySlide,
+            [slideKey]: [],
+          },
+          redoBySlide: {
+            ...page.redoBySlide,
+            [slideKey]: [],
+          },
+        };
+      }),
+    );
+  }, [currentIndex]);
+
+  const setHtmlSlideState = useCallback(
+    (slideKey: string, hasInternalSlides: boolean): void => {
+      setPages((prev) =>
+        prev.map((page, idx) =>
+          idx === currentIndex &&
+          page.type === 'html' &&
+          (page.activeSlideKey !== slideKey ||
+            page.hasInternalSlides !== hasInternalSlides)
+            ? { ...page, activeSlideKey: slideKey, hasInternalSlides }
+            : page,
+        ),
+      );
+    },
+    [currentIndex],
+  );
+
+  const toggleFullstage = useCallback((): void => {
+    setPages((prev) =>
+      prev.map((page, idx) =>
+        idx === currentIndex &&
+        (page.type === 'html' || page.type === 'markdown')
+          ? { ...page, fullstage: !page.fullstage }
+          : page,
+      ),
+    );
+  }, [currentIndex]);
+
+  const toggleMarkdownSlideMode = useCallback((): void => {
+    setPages((prev) =>
+      prev.map((page, idx) =>
+        idx === currentIndex &&
+        page.type === 'markdown' &&
+        page.slides.length > 1
+          ? { ...page, slideMode: !page.slideMode }
+          : page,
+      ),
+    );
+  }, [currentIndex]);
+
+  const stepMarkdownSlide = useCallback(
+    (delta: number): void => {
+      setPages((prev) =>
+        prev.map((page, idx) => {
+          if (idx !== currentIndex || page.type !== 'markdown') return page;
+          const nextSlide = page.mdSlideIndex + delta;
+          if (nextSlide < 0 || nextSlide >= page.slides.length) return page;
+          return { ...page, mdSlideIndex: nextSlide };
+        }),
+      );
+    },
+    [currentIndex],
+  );
+
+  const handleShortcutKey = useCallback(
+    (
+      key: string,
+      ctrlKey: boolean,
+      metaKey: boolean,
+      altKey: boolean,
+      shiftKey: boolean,
+    ): boolean => {
+      if (key === 'PageDown' || (shiftKey && key === 'ArrowRight')) {
+        goToPage(currentIndex + 1);
+        return true;
+      }
+      if (key === 'PageUp' || (shiftKey && key === 'ArrowLeft')) {
+        goToPage(currentIndex - 1);
+        return true;
+      }
+      if (key === 'ArrowRight' || key === 'ArrowLeft') {
+        const delta = key === 'ArrowRight' ? 1 : -1;
+        if (
+          currentPage?.type === 'markdown' &&
+          currentPage.slideMode &&
+          currentPage.slides.length > 1
+        ) {
+          stepMarkdownSlide(delta);
+          return true;
+        }
+        if (currentPage?.type === 'html' && currentPage.hasInternalSlides) {
+          htmlIframeRef.current?.contentWindow?.postMessage(
+            { type: 'devboard-navigate-slide', delta },
+            '*',
+          );
+          return true;
+        }
+        goToPage(currentIndex + delta);
+        return true;
+      }
+
+      const lower = key.toLowerCase();
+      if ((ctrlKey || metaKey) && lower === 'z') {
+        if (shiftKey) redoStroke();
+        else undoStroke();
+        return true;
+      }
+      if ((ctrlKey || metaKey) && lower === 'y') {
+        redoStroke();
+        return true;
+      }
+      if ((ctrlKey || metaKey) && (lower === '=' || lower === '+')) {
+        stepZoom(1);
+        return true;
+      }
+      if ((ctrlKey || metaKey) && lower === '-') {
+        stepZoom(-1);
+        return true;
+      }
+      if ((ctrlKey || metaKey) && lower === '0') {
+        resetZoom();
+        return true;
+      }
+      if (ctrlKey || metaKey || altKey) return false;
+
+      if (lower === 'd') setPenMode((prev) => !prev);
+      else if (lower === '1') selectDrawTool('red');
+      else if (lower === '2') selectDrawTool('blue');
+      else if (lower === '3') selectDrawTool('navy');
+      else if (lower === '4') selectDrawTool('highlighter');
+      else if (lower === 'l') selectDrawTool('laser');
+      else if (lower === 'a') selectDrawTool('arrow');
+      else if (lower === 'r') selectDrawTool('rect');
+      else if (lower === 'e') selectDrawTool('eraser');
+      else if (lower === 'z') undoStroke();
+      else if (lower === 'y') redoStroke();
+      else if (lower === 'c') clearCurrentPageCanvas();
+      else if (lower === '[') stepBrushSize(-1);
+      else if (lower === ']') stepBrushSize(1);
+      else if (lower === '=' || lower === '+') stepZoom(1);
+      else if (lower === '-') stepZoom(-1);
+      else if (lower === '0') resetZoom();
+      else if (lower === 'f') toggleFullstage();
+      else if (lower === 's') toggleMarkdownSlideMode();
+      else return false;
+
+      return true;
+    },
+    [
+      clearCurrentPageCanvas,
+      currentIndex,
+      currentPage,
+      goToPage,
+      redoStroke,
+      resetZoom,
+      selectDrawTool,
+      stepBrushSize,
+      stepMarkdownSlide,
+      stepZoom,
+      toggleFullstage,
+      toggleMarkdownSlideMode,
+      undoStroke,
+    ],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      const target = e.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || target.isContentEditable) {
+          return;
+        }
+      }
+      if (e.code === 'Space' && zoom > 1) {
+        e.preventDefault();
+        setIsSpacePanning(true);
+        return;
+      }
+      const lower = e.key.toLowerCase();
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (lower === 'z' ||
+          lower === 'y' ||
+          lower === '=' ||
+          lower === '+' ||
+          lower === '-' ||
+          lower === '0')
+      ) {
+        e.preventDefault();
+      }
+      handleShortcutKey(e.key, e.ctrlKey, e.metaKey, e.altKey, e.shiftKey);
+    };
+
+    const onKeyUp = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') {
+        setIsSpacePanning(false);
+        panDragRef.current = null;
+      }
+    };
+
+    const onMessage = (e: MessageEvent<unknown>): void => {
+      if (isBridgeKeydownMessage(e.data)) {
+        handleShortcutKey(
+          e.data.key,
+          e.data.ctrlKey,
+          e.data.metaKey,
+          false,
+          e.data.shiftKey,
+        );
+      } else if (isBridgeSlideChangeMessage(e.data)) {
+        setHtmlSlideState(e.data.slideKey, e.data.hasInternalSlides);
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('message', onMessage);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('message', onMessage);
+    };
+  }, [handleShortcutKey, setHtmlSlideState, zoom]);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const onStageWheel = (e: WheelEvent): void => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      stepZoom(e.deltaY < 0 ? 1 : -1);
+    };
+
+    stage.addEventListener('wheel', onStageWheel, { passive: false });
+    return () => {
+      stage.removeEventListener('wheel', onStageWheel);
+    };
+  }, [stepZoom]);
+
+  useEffect(() => {
+    const onDragEnter = (e: DragEvent): void => {
+      e.preventDefault();
+      dragCounterRef.current += 1;
+      setIsDragging(true);
+    };
+    const onDragOver = (e: DragEvent): void => {
+      e.preventDefault();
+    };
+    const onDragLeave = (e: DragEvent): void => {
+      e.preventDefault();
+      dragCounterRef.current -= 1;
+      if (dragCounterRef.current <= 0) {
+        dragCounterRef.current = 0;
+        setIsDragging(false);
+      }
+    };
+    const onDrop = (e: DragEvent): void => {
+      e.preventDefault();
+      dragCounterRef.current = 0;
+      setIsDragging(false);
+      if (e.dataTransfer?.files) {
+        handleFiles(e.dataTransfer.files);
+      }
+    };
+
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragenter', onDragEnter);
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  }, [handleFiles]);
+
+  const handleToggleFullscreen = useCallback((): void => {
+    try {
+      if (!document.fullscreenElement) {
+        void document.documentElement.requestFullscreen();
+      } else {
+        void document.exitFullscreen();
+      }
+    } catch {
+      showToast('Fullscreen not supported in this view');
+    }
+  }, [showToast]);
+
+  const handlePanPointerDown = (e: PointerEvent<HTMLDivElement>): void => {
+    if (!isSpacePanning) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    panDragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      originX: pan.x,
+      originY: pan.y,
+    };
+  };
+
+  const handlePanPointerMove = (e: PointerEvent<HTMLDivElement>): void => {
+    const drag = panDragRef.current;
+    if (!drag) return;
+    setPan({
+      x: drag.originX + (e.clientX - drag.startX),
+      y: drag.originY + (e.clientY - drag.startY),
+    });
+  };
+
+  const handlePanPointerUp = (e: PointerEvent<HTMLDivElement>): void => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    panDragRef.current = null;
+  };
+
+  const handleFileInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
+    handleFiles(e.target.files);
+    e.target.value = '';
+  };
+
+  if (!currentPage) {
+    return <div className="h-screen w-screen bg-canvas" />;
+  }
+
+  const isFullstage =
+    (currentPage.type === 'html' || currentPage.type === 'markdown') &&
+    currentPage.fullstage;
+  const activeStrokes = getActiveStrokes(currentPage);
+  const activeRedoStrokes = getActiveRedoStrokes(currentPage);
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-canvas text-ink select-none">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".html,.htm,.md,.markdown"
+        multiple
+        onChange={handleFileInputChange}
+        className="hidden"
+      />
+
+      <DropOverlay visible={isDragging} />
+
+      <Toast message={toastMessage} />
+
+      <TopBar
+        title={currentPage.title}
+        badge={PAGE_BADGE_MAP[currentPage.type]}
+        currentIndex={currentIndex}
+        totalPages={pages.length}
+        penMode={penMode}
+        currentToolKey={currentToolKey}
+        activeColorKey={activeColorKey}
+        brushSize={brushSize}
+        canUndo={activeStrokes.length > 0}
+        canRedo={activeRedoStrokes.length > 0}
+        onUploadClick={() => fileInputRef.current?.click()}
+        onAddBlank={addBlankBoard}
+        onTogglePen={() => setPenMode((prev) => !prev)}
+        onSelectTool={selectDrawTool}
+        onCycleBrushSize={cycleBrushSize}
+        onUndo={undoStroke}
+        onRedo={redoStroke}
+        onClear={clearCurrentPageCanvas}
+      />
+
+      <DrawOverlay
+        penMode={penMode && !isSpacePanning}
+        currentToolKey={currentToolKey}
+        activeColorKey={activeColorKey}
+        brushSize={brushSize}
+        zoom={zoom}
+        pan={pan}
+        strokes={activeStrokes}
+        stageRef={stageRef}
+        scrollContainerRef={markdownScrollRef}
+        scrollTargetKey={`${currentPage.id}:${getActiveSlideKey(currentPage)}:${String(isFullstage)}:${String(zoom)}`}
+        onCommitStroke={commitStroke}
+        onZoomStep={stepZoom}
+      />
+
+      {isSpacePanning && zoom > 1 && (
+        <div
+          onPointerDown={handlePanPointerDown}
+          onPointerMove={handlePanPointerMove}
+          onPointerUp={handlePanPointerUp}
+          onPointerCancel={handlePanPointerUp}
+          className="fixed inset-0 z-45 cursor-grab active:cursor-grabbing"
+          aria-label="Pan zoomed canvas"
+        />
+      )}
+
+      <main
+        ref={stageRef}
+        className={cn(
+          'bg-dev-grid relative flex flex-1 items-center justify-center overflow-hidden',
+          isFullstage ? 'p-0' : 'p-4 md:p-6 lg:p-8',
+        )}
+      >
+        <div
+          className="flex h-full w-full items-center justify-center"
+          style={
+            zoom !== 1 || pan.x !== 0 || pan.y !== 0
+              ? {
+                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+                  transformOrigin: 'center center',
+                }
+              : undefined
+          }
+        >
+          {currentPage.type === 'welcome' && (
+            <WelcomeStage
+              onChooseFiles={() => fileInputRef.current?.click()}
+              onLoadSampleMarkdown={loadSampleMarkdown}
+              onLoadSampleHtml={loadSampleHtml}
+              onAddBlankBoard={addBlankBoard}
+            />
+          )}
+
+          {currentPage.type === 'html' && (
+            <HtmlStage
+              page={currentPage}
+              iframeRef={htmlIframeRef}
+              onToggleFullstage={toggleFullstage}
+              onRemove={() => removePage(currentIndex)}
+            />
+          )}
+
+          {currentPage.type === 'markdown' && (
+            <MarkdownStage
+              page={currentPage}
+              scrollContainerRef={markdownScrollRef}
+              onToggleFullstage={toggleFullstage}
+              onToggleSlideMode={toggleMarkdownSlideMode}
+              onPrevSlide={() => stepMarkdownSlide(-1)}
+              onNextSlide={() => stepMarkdownSlide(1)}
+              onRemove={() => removePage(currentIndex)}
+            />
+          )}
+
+          {currentPage.type === 'blank' && (
+            <BlankStage
+              page={currentPage}
+              onRemove={() => removePage(currentIndex)}
+            />
+          )}
+        </div>
+      </main>
+
+      <BottomBar
+        pages={pages}
+        currentIndex={currentIndex}
+        zoom={zoom}
+        onPrev={() => goToPage(currentIndex - 1)}
+        onNext={() => goToPage(currentIndex + 1)}
+        onJumpToPage={goToPage}
+        onZoomOut={() => stepZoom(-1)}
+        onResetZoom={resetZoom}
+        onZoomIn={() => stepZoom(1)}
+        onToggleFullscreen={handleToggleFullscreen}
+      />
+    </div>
+  );
+}

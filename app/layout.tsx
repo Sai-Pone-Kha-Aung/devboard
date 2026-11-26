@@ -1,0 +1,46 @@
+import type { Metadata } from 'next';
+import { Inter, JetBrains_Mono, Noto_Sans_Myanmar } from 'next/font/google';
+import type { ReactElement, ReactNode } from 'react';
+import './globals.css';
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const notoSansMyanmar = Noto_Sans_Myanmar({
+  subsets: ['myanmar'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-myanmar',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'DevBoard — Interactive Canvas Presentation & Annotation Board',
+  description:
+    'Local-first interactive HTML & Markdown presentation canvas with live pen annotation tools.',
+};
+
+interface RootLayoutProps {
+  readonly children: ReactNode;
+}
+
+export default function RootLayout({ children }: RootLayoutProps): ReactElement {
+  return (
+    <html
+      lang="my"
+      className={`${inter.variable} ${notoSansMyanmar.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="bg-canvas text-ink antialiased">{children}</body>
+    </html>
+  );
+}
