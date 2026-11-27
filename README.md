@@ -57,12 +57,12 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Available Scripts
 
-| Command | Description |
-| :--- | :--- |
-| `pnpm dev` | Start the Next.js development server |
-| `pnpm build` | Create an optimized production build |
-| `pnpm start` | Serve the production build |
-| `pnpm lint` | Run ESLint across the project |
+| Command          | Description                                   |
+| :--------------- | :-------------------------------------------- |
+| `pnpm dev`       | Start the Next.js development server          |
+| `pnpm build`     | Create an optimized production build          |
+| `pnpm start`     | Serve the production build                    |
+| `pnpm lint`      | Run ESLint across the project                 |
 | `pnpm typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 
 ---
@@ -71,31 +71,31 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ### Annotation Tools
 
-| Shortcut | Action |
-| :--- | :--- |
-| `D` | Toggle Pen Mode |
-| `1` / `2` / `3` | Red / Blue / Dark Navy Pen |
-| `4` | Yellow Highlighter |
-| `L` | Fading Laser Pointer |
-| `A` | Arrow tool (hold `Shift` to snap 45°) |
-| `R` | Highlight Box tool (hold `Shift` for square) |
-| `E` | Eraser |
-| `[` / `]` | Decrease / Increase brush size (`S` / `M` / `L`) |
-| `Z` / `Ctrl+Z` / `Cmd+Z` | Undo last stroke |
-| `Y` / `Ctrl+Shift+Z` / `Cmd+Shift+Z` | Redo stroke |
-| `C` | Clear annotations on the current slide |
+| Shortcut                             | Action                                           |
+| :----------------------------------- | :----------------------------------------------- |
+| `D`                                  | Toggle Pen Mode                                  |
+| `1` / `2` / `3`                      | Red / Blue / Dark Navy Pen                       |
+| `4`                                  | Yellow Highlighter                               |
+| `L`                                  | Fading Laser Pointer                             |
+| `A`                                  | Arrow tool (hold `Shift` to snap 45°)            |
+| `R`                                  | Highlight Box tool (hold `Shift` for square)     |
+| `E`                                  | Eraser                                           |
+| `[` / `]`                            | Decrease / Increase brush size (`S` / `M` / `L`) |
+| `Z` / `Ctrl+Z` / `Cmd+Z`             | Undo last stroke                                 |
+| `Y` / `Ctrl+Shift+Z` / `Cmd+Shift+Z` | Redo stroke                                      |
+| `C`                                  | Clear annotations on the current slide           |
 
 ### Navigation & Viewport
 
-| Shortcut | Action |
-| :--- | :--- |
-| `←` / `→` | Previous / Next slide (or page if no internal slides) |
-| `Shift+←` / `Shift+→` or `PageUp` / `PageDown` | Previous / Next page |
-| `F` | Toggle Fullstage mode (HTML & Markdown pages) |
-| `S` | Toggle Markdown Slide Mode |
-| `+` / `-` (or `Ctrl`/`Cmd` + Scroll) | Zoom in / out (`50%` – `250%`) |
-| `0` | Reset zoom to `100%` |
-| `Space` + Drag | Pan canvas while zoomed in |
+| Shortcut                                       | Action                                                |
+| :--------------------------------------------- | :---------------------------------------------------- |
+| `←` / `→`                                      | Previous / Next slide (or page if no internal slides) |
+| `Shift+←` / `Shift+→` or `PageUp` / `PageDown` | Previous / Next page                                  |
+| `F`                                            | Toggle Fullstage mode (HTML & Markdown pages)         |
+| `S`                                            | Toggle Markdown Slide Mode                            |
+| `+` / `-` (or `Ctrl`/`Cmd` + Scroll)           | Zoom in / out (`50%` – `250%`)                        |
+| `0`                                            | Reset zoom to `100%`                                  |
+| `Space` + Drag                                 | Pan canvas while zoomed in                            |
 
 ---
 
@@ -120,11 +120,3 @@ devboard/
 ```
 
 ---
-
-## Roadmap
-
-See [implementation_plan.md](./implementation_plan.md) for the phased roadmap, including:
-
-- **Media & Session Safety:** Clipboard screenshot paste (`Ctrl+V`) & image stages, IndexedDB auto-save, and `.devboard.json` deck export/import.
-- **Multi-Page & Authoring:** Collapsible Page Manager Drawer (`P`) and live Markdown quick-edit (`M`).
-- **Theming & Export:** Dark mode toggle and PNG export of annotated boards.

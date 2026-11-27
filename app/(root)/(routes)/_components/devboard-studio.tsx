@@ -12,12 +12,18 @@ import {
 import { Toast } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useToast } from '../_hooks/use-toast';
+import { exportDeckFile, parseAndValidateDeck } from '../_lib/deck-io';
 import { BRUSH_SIZE_ORDER } from '../_lib/draw-tools';
 import {
   SAMPLE_HTML,
   SAMPLE_MARKDOWN,
   splitMarkdownSlides,
 } from '../_lib/samples';
+import {
+  clearWorkspaceSession,
+  loadWorkspaceSession,
+  saveWorkspaceSession,
+} from '../_lib/storage';
 import {
   getActiveRedoStrokes,
   getActiveSlideKey,
@@ -36,6 +42,7 @@ import { BottomBar } from './bottom-bar';
 import { DrawOverlay } from './draw-overlay';
 import { DropOverlay } from './drop-overlay';
 import { HtmlStage } from './html-stage';
+import { ImageStage } from './image-stage';
 import { MarkdownStage } from './markdown-stage';
 import { TopBar } from './top-bar';
 import { WelcomeStage } from './welcome-stage';
@@ -111,7 +118,60 @@ export function DevBoardStudio(): ReactElement {
   const markdownScrollRef = useRef<HTMLDivElement | null>(null);
   const dragCounterRef = useRef(0);
   const panDragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
+  const hasHydratedRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
   const { message: toastMessage, showToast } = useToast();
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadWorkspaceSession().then((session) => {
+      if (cancelled) return;
+      if (session && session.pages.length > 0) {
+        const hasUserContent =
+          session.pages.length > 1 ||
+          session.pages[0]?.type !== 'welcome' ||
+          Object.values(session.pages[0]?.strokesBySlide ?? {}).some(
+            (strokes) => strokes.length > 0,
+          );
+        if (hasUserContent) {
+          setPages(session.pages);
+          setCurrentIndex(session.currentIndex);
+          showToast('Restored session');
+        }
+      }
+      hasHydratedRef.current = true;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!hasHydratedRef.current) return;
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    const hasUserContent =
+      pages.length > 1 ||
+      pages[0]?.type !== 'welcome' ||
+      Object.values(pages[0]?.strokesBySlide ?? {}).some(
+        (strokes) => strokes.length > 0,
+      );
+    saveTimerRef.current = window.setTimeout(() => {
+      if (hasUserContent) {
+        void saveWorkspaceSession(pages, currentIndex);
+      } else {
+        void clearWorkspaceSession();
+      }
+      saveTimerRef.current = null;
+    }, 400);
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [pages, currentIndex]);
 
   const currentPage = pages[currentIndex] ?? pages[0];
 
@@ -189,6 +249,71 @@ export function DevBoardStudio(): ReactElement {
     showToast('Sample HTML loaded');
   }, [addPage, showToast]);
 
+  const addImageFromFile = useCallback(
+    (file: File, source: 'upload' | 'paste'): void => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const dataUrl =
+          typeof ev.target?.result === 'string' ? ev.target.result : '';
+        if (!dataUrl.startsWith('data:image/')) {
+          showToast(`Failed to read image: ${file.name || 'clipboard'}`);
+          return;
+        }
+        setPages((prev) => {
+          const imageCount = prev.filter((p) => p.type === 'image').length + 1;
+          const hasCustomName =
+            file.name &&
+            file.name.toLowerCase() !== 'image.png' &&
+            file.name.toLowerCase() !== 'blob';
+          const ext = file.type.split('/')[1]?.replace('svg+xml', 'svg') || 'png';
+          const title = hasCustomName
+            ? file.name
+            : `Screenshot ${imageCount}.${ext}`;
+          const next: BoardPage[] = [
+            ...prev,
+            {
+              id: `img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              type: 'image',
+              title,
+              dataUrl,
+              fullstage: false,
+              strokesBySlide: {},
+              redoBySlide: {},
+            },
+          ];
+          setCurrentIndex(next.length - 1);
+          return next;
+        });
+        showToast(
+          source === 'paste'
+            ? 'Pasted screenshot'
+            : `Loaded ${file.name || 'image'}`,
+        );
+      };
+      reader.readAsDataURL(file);
+    },
+    [showToast],
+  );
+
+  const handleExportDeck = useCallback((): void => {
+    const filename = exportDeckFile(pages, currentIndex);
+    showToast(`Exported ${filename}`);
+  }, [currentIndex, pages, showToast]);
+
+  const handleResetWorkspace = useCallback((): void => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    void clearWorkspaceSession();
+    setPages(INITIAL_PAGES);
+    setCurrentIndex(0);
+    setPenMode(false);
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    showToast('Workspace reset');
+  }, [showToast]);
+
   const handleFiles = useCallback(
     (fileList: FileList | null): void => {
       if (!fileList || fileList.length === 0) return;
@@ -196,6 +321,43 @@ export function DevBoardStudio(): ReactElement {
         const lower = file.name.toLowerCase();
         const isHtml = lower.endsWith('.html') || lower.endsWith('.htm');
         const isMd = lower.endsWith('.md') || lower.endsWith('.markdown');
+        const isDeck = lower.endsWith('.devboard.json') || lower.endsWith('.json');
+        const isImage =
+          lower.endsWith('.png') ||
+          lower.endsWith('.jpg') ||
+          lower.endsWith('.jpeg') ||
+          lower.endsWith('.webp') ||
+          lower.endsWith('.svg') ||
+          file.type.startsWith('image/');
+
+        if (isImage) {
+          addImageFromFile(file, 'upload');
+          return;
+        }
+
+        if (isDeck) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const text =
+              typeof ev.target?.result === 'string' ? ev.target.result : '';
+            const result = parseAndValidateDeck(text);
+            if (!result.ok) {
+              showToast(`Import failed: ${result.error}`);
+              return;
+            }
+            setPages(result.deck.pages);
+            setCurrentIndex(result.deck.currentIndex);
+            setZoom(1);
+            setPan({ x: 0, y: 0 });
+            showToast(
+              `Imported deck (${result.deck.pages.length} ${
+                result.deck.pages.length === 1 ? 'page' : 'pages'
+              })`,
+            );
+          };
+          reader.readAsText(file);
+          return;
+        }
 
         if (!isHtml && !isMd) {
           showToast(`Unsupported file: ${file.name}`);
@@ -236,7 +398,7 @@ export function DevBoardStudio(): ReactElement {
         reader.readAsText(file);
       });
     },
-    [addPage, showToast],
+    [addImageFromFile, addPage, showToast],
   );
 
   const goToPage = useCallback((index: number): void => {
@@ -408,7 +570,9 @@ export function DevBoardStudio(): ReactElement {
     setPages((prev) =>
       prev.map((page, idx) =>
         idx === currentIndex &&
-        (page.type === 'html' || page.type === 'markdown')
+        (page.type === 'html' ||
+          page.type === 'markdown' ||
+          page.type === 'image')
           ? { ...page, fullstage: !page.fullstage }
           : page,
       ),
@@ -656,6 +820,48 @@ export function DevBoardStudio(): ReactElement {
     };
   }, [handleFiles]);
 
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent): void => {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement) {
+        const tag = active.tagName.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || active.isContentEditable) {
+          return;
+        }
+      }
+
+      const items = e.clipboardData?.items;
+      if (items) {
+        for (const item of Array.from(items)) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              e.preventDefault();
+              addImageFromFile(file, 'paste');
+              return;
+            }
+          }
+        }
+      }
+
+      const files = e.clipboardData?.files;
+      if (files) {
+        for (const file of Array.from(files)) {
+          if (file.type.startsWith('image/')) {
+            e.preventDefault();
+            addImageFromFile(file, 'paste');
+            return;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [addImageFromFile]);
+
   const handleToggleFullscreen = useCallback((): void => {
     try {
       if (!document.fullscreenElement) {
@@ -705,7 +911,9 @@ export function DevBoardStudio(): ReactElement {
   }
 
   const isFullstage =
-    (currentPage.type === 'html' || currentPage.type === 'markdown') &&
+    (currentPage.type === 'html' ||
+      currentPage.type === 'markdown' ||
+      currentPage.type === 'image') &&
     currentPage.fullstage;
   const activeStrokes = getActiveStrokes(currentPage);
   const activeRedoStrokes = getActiveRedoStrokes(currentPage);
@@ -715,7 +923,7 @@ export function DevBoardStudio(): ReactElement {
       <input
         ref={fileInputRef}
         type="file"
-        accept=".html,.htm,.md,.markdown"
+        accept=".html,.htm,.md,.markdown,.png,.jpg,.jpeg,.webp,.svg,.json,.devboard.json"
         multiple
         onChange={handleFileInputChange}
         className="hidden"
@@ -738,6 +946,8 @@ export function DevBoardStudio(): ReactElement {
         canRedo={activeRedoStrokes.length > 0}
         onUploadClick={() => fileInputRef.current?.click()}
         onAddBlank={addBlankBoard}
+        onExportDeck={handleExportDeck}
+        onResetWorkspace={handleResetWorkspace}
         onTogglePen={() => setPenMode((prev) => !prev)}
         onSelectTool={selectDrawTool}
         onCycleBrushSize={cycleBrushSize}
@@ -816,6 +1026,14 @@ export function DevBoardStudio(): ReactElement {
               onToggleSlideMode={toggleMarkdownSlideMode}
               onPrevSlide={() => stepMarkdownSlide(-1)}
               onNextSlide={() => stepMarkdownSlide(1)}
+              onRemove={() => removePage(currentIndex)}
+            />
+          )}
+
+          {currentPage.type === 'image' && (
+            <ImageStage
+              page={currentPage}
+              onToggleFullstage={toggleFullstage}
               onRemove={() => removePage(currentIndex)}
             />
           )}

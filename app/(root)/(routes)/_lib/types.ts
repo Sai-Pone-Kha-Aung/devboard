@@ -78,18 +78,30 @@ export interface MarkdownPage extends BasePage {
   readonly slides: readonly string[];
 }
 
+export interface ImagePage extends BasePage {
+  readonly type: 'image';
+  readonly dataUrl: string;
+  readonly fullstage: boolean;
+}
+
 export interface BlankPage extends BasePage {
   readonly type: 'blank';
 }
 
-export type BoardPage = WelcomePage | HtmlPage | MarkdownPage | BlankPage;
+export type BoardPage =
+  | WelcomePage
+  | HtmlPage
+  | MarkdownPage
+  | ImagePage
+  | BlankPage;
 
-export type PageTypeBadge = 'WELCOME' | 'HTML' | 'MARKDOWN' | 'BOARD';
+export type PageTypeBadge = 'WELCOME' | 'HTML' | 'MARKDOWN' | 'IMAGE' | 'BOARD';
 
 export const PAGE_BADGE_MAP: Record<BoardPage['type'], PageTypeBadge> = {
   welcome: 'WELCOME',
   html: 'HTML',
   markdown: 'MARKDOWN',
+  image: 'IMAGE',
   blank: 'BOARD',
 };
 

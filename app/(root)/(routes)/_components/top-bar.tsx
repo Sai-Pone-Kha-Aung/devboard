@@ -1,6 +1,7 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import Image from 'next/image';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Badge, Button, Divider } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type {
@@ -23,6 +24,8 @@ interface TopBarProps {
   readonly canRedo: boolean;
   readonly onUploadClick: () => void;
   readonly onAddBlank: () => void;
+  readonly onExportDeck: () => void;
+  readonly onResetWorkspace: () => void;
   readonly onTogglePen: () => void;
   readonly onSelectTool: (tool: DrawToolKey) => void;
   readonly onCycleBrushSize: () => void;
@@ -50,6 +53,8 @@ export function TopBar({
   canRedo,
   onUploadClick,
   onAddBlank,
+  onExportDeck,
+  onResetWorkspace,
   onTogglePen,
   onSelectTool,
   onCycleBrushSize,
@@ -57,6 +62,23 @@ export function TopBar({
   onRedo,
   onClear,
 }: TopBarProps): ReactElement {
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  useEffect(() => {
+    if (!confirmReset) return;
+    const timer = window.setTimeout(() => setConfirmReset(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [confirmReset]);
+
+  const handleResetClick = (): void => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      return;
+    }
+    setConfirmReset(false);
+    onResetWorkspace();
+  };
+
   const isColorSelected = (color: DrawColorKey): boolean =>
     currentToolKey === color ||
     ((currentToolKey === 'arrow' || currentToolKey === 'rect') &&
@@ -65,9 +87,15 @@ export function TopBar({
   return (
     <header className="z-50 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Badge variant="solid" className="h-7 w-7 justify-center px-0 text-xs">
-          DB
-        </Badge>
+        <Image
+          src="/DevBoard%20logo - 1.svg"
+          alt="DevBoard"
+          width={916}
+          height={400}
+          priority
+          className="h-11 w-auto shrink-0 select-none"
+        />
+        <Divider className="hidden h-5 bg-line-subtle sm:inline-block" />
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold text-ink md:text-base">
             {title}
@@ -93,6 +121,32 @@ export function TopBar({
           >
             <span>+</span>
             <span className="hidden sm:inline">Blank</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            mono
+            onClick={onExportDeck}
+            title="Export Deck (.devboard.json)"
+            aria-label="Export Deck"
+          >
+            <span className="hidden lg:inline">Export</span>
+            <span className="lg:hidden">↓</span>
+          </Button>
+          <Button
+            variant={confirmReset ? 'danger' : 'ghost'}
+            size="sm"
+            mono
+            onClick={handleResetClick}
+            title={
+              confirmReset
+                ? 'Click again to clear workspace and saved session'
+                : 'Reset Workspace'
+            }
+            aria-label={confirmReset ? 'Confirm Reset Workspace' : 'Reset Workspace'}
+            className={cn(confirmReset && 'text-danger')}
+          >
+            <span>{confirmReset ? 'Confirm?' : 'Reset'}</span>
           </Button>
         </div>
       </div>

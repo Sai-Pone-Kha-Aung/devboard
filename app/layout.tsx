@@ -28,6 +28,15 @@ export const metadata: Metadata = {
   title: 'DevBoard — Interactive Canvas Presentation & Annotation Board',
   description:
     'Local-first interactive HTML & Markdown presentation canvas with live pen annotation tools.',
+  icons: {
+    icon: [
+      {
+        url: '/DevBoard%20favicon.svg',
+        type: 'image/svg+xml',
+      },
+    ],
+    shortcut: '/DevBoard%20favicon.svg',
+  },
 };
 
 interface RootLayoutProps {

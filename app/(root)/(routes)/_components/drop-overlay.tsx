@@ -16,10 +16,10 @@ export function DropOverlay({ visible }: DropOverlayProps): ReactElement | null 
           +
         </div>
         <div className="text-xl font-bold text-ink">
-          Drop HTML or Markdown files here
+          Drop HTML, Markdown, Images, or Decks here
         </div>
         <p className="mt-1 font-mono text-sm text-ink-muted">
-          .html, .htm, .md, .markdown
+          .html, .md, .png, .jpg, .webp, .svg, .devboard.json
         </p>
       </div>
     </div>
