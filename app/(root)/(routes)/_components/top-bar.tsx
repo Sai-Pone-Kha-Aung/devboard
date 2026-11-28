@@ -88,10 +88,10 @@ export function TopBar({
     <header className="z-50 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
         <Image
-          src="/DevBoard%20logo - 1.svg"
+          src="/devboard%20logo%20-%201.svg"
           alt="DevBoard"
-          width={916}
-          height={400}
+          width={256}
+          height={256}
           priority
           className="h-11 w-auto shrink-0 select-none"
         />
