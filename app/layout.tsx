@@ -43,12 +43,18 @@ interface RootLayoutProps {
   readonly children: ReactNode;
 }
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('devboard-theme');if(t==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}})();`;
+
 export default function RootLayout({ children }: RootLayoutProps): ReactElement {
   return (
     <html
       lang="my"
+      suppressHydrationWarning
       className={`${inter.variable} ${notoSansMyanmar.variable} ${jetbrainsMono.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="bg-canvas text-ink antialiased">{children}</body>
     </html>
   );

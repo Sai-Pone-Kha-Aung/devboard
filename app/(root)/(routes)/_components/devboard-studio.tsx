@@ -11,14 +11,18 @@ import {
 } from 'react';
 import { Toast } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { useTheme } from '@/lib/theme';
 import { useToast } from '../_hooks/use-toast';
 import { exportDeckFile, parseAndValidateDeck } from '../_lib/deck-io';
 import { BRUSH_SIZE_ORDER } from '../_lib/draw-tools';
+import { exportAnnotatedBoardPng } from '../_lib/export-png';
 import {
+  createPhase3DemoPages,
   SAMPLE_HTML,
   SAMPLE_MARKDOWN,
   splitMarkdownSlides,
 } from '../_lib/samples';
+import { countMarkdownSlideSteps } from '../_lib/sanitize-markdown';
 import {
   clearWorkspaceSession,
   loadWorkspaceSession,
@@ -44,6 +48,8 @@ import { DropOverlay } from './drop-overlay';
 import { HtmlStage } from './html-stage';
 import { ImageStage } from './image-stage';
 import { MarkdownStage } from './markdown-stage';
+import { OverviewGrid } from './overview-grid';
+import { PageDrawer } from './page-drawer';
 import { TopBar } from './top-bar';
 import { WelcomeStage } from './welcome-stage';
 
@@ -111,6 +117,11 @@ export function DevBoardStudio(): ReactElement {
   const [pan, setPan] = useState<StrokePoint>({ x: 0, y: 0 });
   const [isSpacePanning, setIsSpacePanning] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [isEditingMarkdown, setIsEditingMarkdown] = useState(false);
+  const [mdClickStep, setMdClickStep] = useState(0);
+  const [mdSlideMaxSteps, setMdSlideMaxSteps] = useState(0);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
@@ -120,7 +131,19 @@ export function DevBoardStudio(): ReactElement {
   const panDragRef = useRef<{ startX: number; startY: number; originX: number; originY: number } | null>(null);
   const hasHydratedRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
+  const theme = useTheme();
   const { message: toastMessage, showToast } = useToast();
+
+  useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,6 +204,8 @@ export function DevBoardStudio(): ReactElement {
       setCurrentIndex(next.length - 1);
       return next;
     });
+    setIsEditingMarkdown(false);
+    setMdClickStep(0);
   }, []);
 
   const removePage = useCallback(
@@ -191,13 +216,93 @@ export function DevBoardStudio(): ReactElement {
           return prev;
         }
         const next = prev.filter((_, idx) => idx !== index);
-        setCurrentIndex(Math.min(index, next.length - 1));
+        setCurrentIndex((curr) => {
+          if (curr > index) return curr - 1;
+          return Math.min(curr, next.length - 1);
+        });
+        setIsEditingMarkdown(false);
+        setMdClickStep(0);
         showToast('Page removed');
         return next;
       });
     },
     [showToast],
   );
+
+  const renamePage = useCallback(
+    (index: number, title: string): void => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      setPages((prev) =>
+        prev.map((page, idx) =>
+          idx === index ? { ...page, title: trimmed } : page,
+        ),
+      );
+      showToast('Page renamed');
+    },
+    [showToast],
+  );
+
+  const duplicatePage = useCallback(
+    (index: number): void => {
+      setPages((prev) => {
+        const source = prev[index];
+        if (!source) return prev;
+        const clonedStrokes: Record<string, readonly Stroke[]> = {};
+        for (const [k, list] of Object.entries(source.strokesBySlide)) {
+          clonedStrokes[k] = [...list];
+        }
+        const clonedRedo: Record<string, readonly Stroke[]> = {};
+        for (const [k, list] of Object.entries(source.redoBySlide)) {
+          clonedRedo[k] = [...list];
+        }
+        const copy: BoardPage = {
+          ...source,
+          id: `${source.type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          title: `${source.title} (copy)`,
+          strokesBySlide: clonedStrokes,
+          redoBySlide: clonedRedo,
+        };
+        const next = [
+          ...prev.slice(0, index + 1),
+          copy,
+          ...prev.slice(index + 1),
+        ];
+        setCurrentIndex(index + 1);
+        return next;
+      });
+      setIsEditingMarkdown(false);
+      setMdClickStep(0);
+      showToast('Page duplicated');
+    },
+    [showToast],
+  );
+
+  const movePage = useCallback((fromIndex: number, toIndex: number): void => {
+    setPages((prev) => {
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= prev.length ||
+        toIndex >= prev.length
+      ) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return prev;
+      next.splice(toIndex, 0, moved);
+
+      setCurrentIndex((curr) => {
+        if (curr === fromIndex) return toIndex;
+        if (fromIndex < curr && toIndex >= curr) return curr - 1;
+        if (fromIndex > curr && toIndex <= curr) return curr + 1;
+        return curr;
+      });
+      return next;
+    });
+  }, []);
 
   const addBlankBoard = useCallback((): void => {
     setPages((prev) => {
@@ -216,6 +321,20 @@ export function DevBoardStudio(): ReactElement {
       return next;
     });
     showToast('Blank whiteboard added');
+  }, [showToast]);
+
+  const loadFullDemoDeck = useCallback((): void => {
+    const demoPages = createPhase3DemoPages();
+    setPages((prev) => {
+      const startIndex = prev.length;
+      const next = [...prev, ...demoPages];
+      setCurrentIndex(startIndex);
+      return next;
+    });
+    setIsEditingMarkdown(false);
+    setMdClickStep(0);
+    setPenMode(false);
+    showToast('Loaded 4-page demo deck (try →, M, P, O)');
   }, [showToast]);
 
   const loadSampleMarkdown = useCallback((): void => {
@@ -300,6 +419,28 @@ export function DevBoardStudio(): ReactElement {
     showToast(`Exported ${filename}`);
   }, [currentIndex, pages, showToast]);
 
+  const handleExportPng = useCallback((): void => {
+    if (!currentPage) return;
+    const strokes = getActiveStrokes(currentPage);
+    void exportAnnotatedBoardPng({
+      page: currentPage,
+      strokes,
+      stageEl: stageRef.current,
+      scrollEl: markdownScrollRef.current,
+      theme,
+    }).then((result) => {
+      if (!result.ok) {
+        showToast(result.error);
+        return;
+      }
+      showToast(
+        result.mode === 'overlay'
+          ? `Exported overlay ${result.filename}`
+          : `Exported ${result.filename}`,
+      );
+    });
+  }, [currentPage, showToast, theme]);
+
   const handleResetWorkspace = useCallback((): void => {
     if (saveTimerRef.current !== null) {
       window.clearTimeout(saveTimerRef.current);
@@ -309,6 +450,10 @@ export function DevBoardStudio(): ReactElement {
     setPages(INITIAL_PAGES);
     setCurrentIndex(0);
     setPenMode(false);
+    setDrawerOpen(false);
+    setOverviewOpen(false);
+    setIsEditingMarkdown(false);
+    setMdClickStep(0);
     setZoom(1);
     setPan({ x: 0, y: 0 });
     showToast('Workspace reset');
@@ -408,7 +553,34 @@ export function DevBoardStudio(): ReactElement {
       }
       return prev;
     });
+    setIsEditingMarkdown(false);
+    setMdClickStep(0);
   }, []);
+
+  const selectPageFromOverview = useCallback(
+    (pageIndex: number, mdSlideIndex?: number): void => {
+      setPages((prev) => {
+        if (pageIndex < 0 || pageIndex >= prev.length) return prev;
+        setCurrentIndex(pageIndex);
+        if (mdSlideIndex === undefined) return prev;
+        return prev.map((page, idx) =>
+          idx === pageIndex && page.type === 'markdown'
+            ? {
+                ...page,
+                slideMode: page.slides.length > 1,
+                mdSlideIndex: Math.max(
+                  0,
+                  Math.min(mdSlideIndex, page.slides.length - 1),
+                ),
+              }
+            : page,
+        );
+      });
+      setIsEditingMarkdown(false);
+      setMdClickStep(0);
+    },
+    [],
+  );
 
   const selectDrawTool = useCallback((tool: DrawToolKey): void => {
     if (isDrawColorKey(tool)) {
@@ -589,21 +761,105 @@ export function DevBoardStudio(): ReactElement {
           : page,
       ),
     );
+    setMdClickStep(0);
   }, [currentIndex]);
 
-  const stepMarkdownSlide = useCallback(
-    (delta: number): void => {
+  const toggleMarkdownEdit = useCallback((): void => {
+    if (currentPage?.type !== 'markdown') return;
+    setIsEditingMarkdown((prev) => {
+      if (!prev) {
+        setPenMode(false);
+      }
+      return !prev;
+    });
+  }, [currentPage?.type]);
+
+  const updateMarkdownContent = useCallback(
+    (content: string): void => {
       setPages((prev) =>
         prev.map((page, idx) => {
           if (idx !== currentIndex || page.type !== 'markdown') return page;
-          const nextSlide = page.mdSlideIndex + delta;
-          if (nextSlide < 0 || nextSlide >= page.slides.length) return page;
-          return { ...page, mdSlideIndex: nextSlide };
+          const nextSlides = splitMarkdownSlides(content);
+          const nextSlideIndex = Math.min(
+            page.mdSlideIndex,
+            Math.max(0, nextSlides.length - 1),
+          );
+          return {
+            ...page,
+            content,
+            slides: nextSlides,
+            mdSlideIndex: nextSlideIndex,
+            slideMode: nextSlides.length > 1 ? page.slideMode : false,
+          };
         }),
       );
     },
     [currentIndex],
   );
+
+  const stepMarkdownSlide = useCallback(
+    (delta: number): void => {
+      if (
+        !currentPage ||
+        currentPage.type !== 'markdown' ||
+        currentPage.slides.length <= 1
+      ) {
+        return;
+      }
+
+      const activeSlideText =
+        currentPage.slides[currentPage.mdSlideIndex] ?? currentPage.content;
+      const totalSteps = Math.max(
+        countMarkdownSlideSteps(activeSlideText).totalSteps,
+        mdSlideMaxSteps,
+      );
+
+      if (delta > 0) {
+        if (currentPage.slideMode && mdClickStep < totalSteps) {
+          setMdClickStep((prev) => prev + 1);
+          return;
+        }
+        if (currentPage.mdSlideIndex < currentPage.slides.length - 1) {
+          setPages((prev) =>
+            prev.map((page, idx) =>
+              idx === currentIndex && page.type === 'markdown'
+                ? { ...page, mdSlideIndex: page.mdSlideIndex + 1 }
+                : page,
+            ),
+          );
+          setMdClickStep(0);
+          setMdSlideMaxSteps(0);
+        }
+      } else if (delta < 0) {
+        if (currentPage.slideMode && mdClickStep > 0) {
+          setMdClickStep((prev) => prev - 1);
+          return;
+        }
+        if (currentPage.mdSlideIndex > 0) {
+          setPages((prev) =>
+            prev.map((page, idx) =>
+              idx === currentIndex && page.type === 'markdown'
+                ? { ...page, mdSlideIndex: page.mdSlideIndex - 1 }
+                : page,
+            ),
+          );
+          setMdClickStep(0);
+          setMdSlideMaxSteps(0);
+        }
+      }
+    },
+    [currentIndex, currentPage, mdClickStep, mdSlideMaxSteps],
+  );
+
+  const toggleDrawer = useCallback((): void => {
+    setOverviewOpen(false);
+    setDrawerOpen((prev) => !prev);
+  }, []);
+
+  const toggleOverview = useCallback((): void => {
+    setDrawerOpen(false);
+    setOverviewOpen((prev) => !prev);
+  }, []);
 
   const handleShortcutKey = useCallback(
     (
@@ -613,6 +869,22 @@ export function DevBoardStudio(): ReactElement {
       altKey: boolean,
       shiftKey: boolean,
     ): boolean => {
+      if (key === 'Escape') {
+        if (overviewOpen) {
+          setOverviewOpen(false);
+          return true;
+        }
+        if (drawerOpen) {
+          setDrawerOpen(false);
+          return true;
+        }
+        if (isEditingMarkdown) {
+          setIsEditingMarkdown(false);
+          return true;
+        }
+        return false;
+      }
+
       if (key === 'PageDown' || (shiftKey && key === 'ArrowRight')) {
         goToPage(currentIndex + 1);
         return true;
@@ -685,6 +957,9 @@ export function DevBoardStudio(): ReactElement {
       else if (lower === '0') resetZoom();
       else if (lower === 'f') toggleFullstage();
       else if (lower === 's') toggleMarkdownSlideMode();
+      else if (lower === 'p') toggleDrawer();
+      else if (lower === 'o') toggleOverview();
+      else if (lower === 'm') toggleMarkdownEdit();
       else return false;
 
       return true;
@@ -693,15 +968,21 @@ export function DevBoardStudio(): ReactElement {
       clearCurrentPageCanvas,
       currentIndex,
       currentPage,
+      drawerOpen,
       goToPage,
+      isEditingMarkdown,
+      overviewOpen,
       redoStroke,
       resetZoom,
       selectDrawTool,
       stepBrushSize,
       stepMarkdownSlide,
       stepZoom,
+      toggleDrawer,
       toggleFullstage,
+      toggleMarkdownEdit,
       toggleMarkdownSlideMode,
+      toggleOverview,
       undoStroke,
     ],
   );
@@ -720,6 +1001,19 @@ export function DevBoardStudio(): ReactElement {
         setIsSpacePanning(true);
         return;
       }
+      if (
+        e.code === 'Space' &&
+        !drawerOpen &&
+        !overviewOpen &&
+        !isEditingMarkdown &&
+        currentPage?.type === 'markdown' &&
+        currentPage.slideMode &&
+        currentPage.slides.length > 1
+      ) {
+        e.preventDefault();
+        stepMarkdownSlide(1);
+        return;
+      }
       const lower = e.key.toLowerCase();
       if (
         (e.ctrlKey || e.metaKey) &&
@@ -732,7 +1026,9 @@ export function DevBoardStudio(): ReactElement {
       ) {
         e.preventDefault();
       }
-      handleShortcutKey(e.key, e.ctrlKey, e.metaKey, e.altKey, e.shiftKey);
+      if (handleShortcutKey(e.key, e.ctrlKey, e.metaKey, e.altKey, e.shiftKey)) {
+        e.preventDefault();
+      }
     };
 
     const onKeyUp = (e: KeyboardEvent): void => {
@@ -764,7 +1060,16 @@ export function DevBoardStudio(): ReactElement {
       document.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('message', onMessage);
     };
-  }, [handleShortcutKey, setHtmlSlideState, zoom]);
+  }, [
+    currentPage,
+    drawerOpen,
+    handleShortcutKey,
+    isEditingMarkdown,
+    overviewOpen,
+    setHtmlSlideState,
+    stepMarkdownSlide,
+    zoom,
+  ]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -907,7 +1212,7 @@ export function DevBoardStudio(): ReactElement {
   };
 
   if (!currentPage) {
-    return <div className="h-screen w-screen bg-canvas" />;
+    return <div className="fixed inset-0 bg-canvas" />;
   }
 
   const isFullstage =
@@ -919,7 +1224,7 @@ export function DevBoardStudio(): ReactElement {
   const activeRedoStrokes = getActiveRedoStrokes(currentPage);
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-canvas text-ink select-none">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas text-ink select-none">
       <input
         ref={fileInputRef}
         type="file"
@@ -933,6 +1238,39 @@ export function DevBoardStudio(): ReactElement {
 
       <Toast message={toastMessage} />
 
+      <PageDrawer
+        open={drawerOpen}
+        pages={pages}
+        currentIndex={currentIndex}
+        onClose={() => setDrawerOpen(false)}
+        onSelectPage={(idx) => {
+          goToPage(idx);
+          setDrawerOpen(false);
+        }}
+        onRenamePage={renamePage}
+        onDuplicatePage={duplicatePage}
+        onDeletePage={removePage}
+        onMovePage={movePage}
+        onAddBlank={() => {
+          addBlankBoard();
+          setDrawerOpen(false);
+        }}
+        onUploadClick={() => {
+          setDrawerOpen(false);
+          fileInputRef.current?.click();
+        }}
+        onOpenOverview={() => setOverviewOpen(true)}
+      />
+
+      <OverviewGrid
+        open={overviewOpen}
+        pages={pages}
+        currentIndex={currentIndex}
+        onClose={() => setOverviewOpen(false)}
+        onSelectPage={selectPageFromOverview}
+        onOpenDrawer={() => setDrawerOpen(true)}
+      />
+
       <TopBar
         title={currentPage.title}
         badge={PAGE_BADGE_MAP[currentPage.type]}
@@ -944,10 +1282,15 @@ export function DevBoardStudio(): ReactElement {
         brushSize={brushSize}
         canUndo={activeStrokes.length > 0}
         canRedo={activeRedoStrokes.length > 0}
+        drawerOpen={drawerOpen}
+        overviewOpen={overviewOpen}
         onUploadClick={() => fileInputRef.current?.click()}
         onAddBlank={addBlankBoard}
         onExportDeck={handleExportDeck}
+        onExportPng={handleExportPng}
         onResetWorkspace={handleResetWorkspace}
+        onToggleDrawer={toggleDrawer}
+        onToggleOverview={toggleOverview}
         onTogglePen={() => setPenMode((prev) => !prev)}
         onSelectTool={selectDrawTool}
         onCycleBrushSize={cycleBrushSize}
@@ -957,7 +1300,7 @@ export function DevBoardStudio(): ReactElement {
       />
 
       <DrawOverlay
-        penMode={penMode && !isSpacePanning}
+        penMode={penMode && !isSpacePanning && !drawerOpen && !overviewOpen}
         currentToolKey={currentToolKey}
         activeColorKey={activeColorKey}
         brushSize={brushSize}
@@ -985,12 +1328,12 @@ export function DevBoardStudio(): ReactElement {
       <main
         ref={stageRef}
         className={cn(
-          'bg-dev-grid relative flex flex-1 items-center justify-center overflow-hidden',
+          'bg-dev-grid relative flex min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden',
           isFullstage ? 'p-0' : 'p-4 md:p-6 lg:p-8',
         )}
       >
         <div
-          className="flex h-full w-full items-center justify-center"
+          className="flex h-full min-h-0 w-full min-w-0 items-center justify-center"
           style={
             zoom !== 1 || pan.x !== 0 || pan.y !== 0
               ? {
@@ -1003,6 +1346,7 @@ export function DevBoardStudio(): ReactElement {
           {currentPage.type === 'welcome' && (
             <WelcomeStage
               onChooseFiles={() => fileInputRef.current?.click()}
+              onLoadFullDemo={loadFullDemoDeck}
               onLoadSampleMarkdown={loadSampleMarkdown}
               onLoadSampleHtml={loadSampleHtml}
               onAddBlankBoard={addBlankBoard}
@@ -1021,7 +1365,13 @@ export function DevBoardStudio(): ReactElement {
           {currentPage.type === 'markdown' && (
             <MarkdownStage
               page={currentPage}
+              penMode={penMode}
+              isEditing={isEditingMarkdown}
+              clickStep={mdClickStep}
               scrollContainerRef={markdownScrollRef}
+              onMaxStepsChange={setMdSlideMaxSteps}
+              onToggleEdit={toggleMarkdownEdit}
+              onUpdateContent={updateMarkdownContent}
               onToggleFullstage={toggleFullstage}
               onToggleSlideMode={toggleMarkdownSlideMode}
               onPrevSlide={() => stepMarkdownSlide(-1)}

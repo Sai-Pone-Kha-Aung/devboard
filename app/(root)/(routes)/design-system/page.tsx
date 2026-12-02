@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Divider,
+  ThemeToggle,
   WindowDots,
   WindowFrame,
   WindowHeader,
@@ -58,12 +59,15 @@ export default function DesignSystemPage(): ReactElement {
           </span>
           <Badge variant="accent">v1.0</Badge>
         </div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-3 py-1.5 font-mono text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
-        >
-          ← Back to Studio
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded border border-line bg-surface px-3 py-1.5 font-mono text-xs font-semibold text-ink transition-colors hover:border-accent hover:text-accent"
+          >
+            ← Back to Studio
+          </Link>
+        </div>
       </header>
 
       <main className="mx-auto flex max-w-5xl flex-col gap-10 px-6 py-10">

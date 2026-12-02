@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useState, type ReactElement } from 'react';
-import { Badge, Button, Divider } from '@/components/ui';
+import { Badge, Button, Divider, ThemeToggle } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import type {
   BrushSize,
@@ -22,10 +22,15 @@ interface TopBarProps {
   readonly brushSize: BrushSize;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
+  readonly drawerOpen: boolean;
+  readonly overviewOpen: boolean;
   readonly onUploadClick: () => void;
   readonly onAddBlank: () => void;
   readonly onExportDeck: () => void;
+  readonly onExportPng: () => void;
   readonly onResetWorkspace: () => void;
+  readonly onToggleDrawer: () => void;
+  readonly onToggleOverview: () => void;
   readonly onTogglePen: () => void;
   readonly onSelectTool: (tool: DrawToolKey) => void;
   readonly onCycleBrushSize: () => void;
@@ -51,10 +56,15 @@ export function TopBar({
   brushSize,
   canUndo,
   canRedo,
+  drawerOpen,
+  overviewOpen,
   onUploadClick,
   onAddBlank,
   onExportDeck,
+  onExportPng,
   onResetWorkspace,
+  onToggleDrawer,
+  onToggleOverview,
   onTogglePen,
   onSelectTool,
   onCycleBrushSize,
@@ -87,14 +97,16 @@ export function TopBar({
   return (
     <header className="z-50 flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line bg-canvas px-4 md:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
-        <Image
-          src="/devboard%20logo%20-%201.svg"
-          alt="DevBoard"
-          width={256}
-          height={256}
-          priority
-          className="h-11 w-auto shrink-0 select-none"
-        />
+        <div className="devboard-logo-wrap shrink-0">
+          <Image
+            src="/devboard%20logo%20-%201.svg"
+            alt="DevBoard"
+            width={256}
+            height={256}
+            priority
+            className="h-9 w-auto shrink-0 select-none"
+          />
+        </div>
         <Divider className="hidden h-5 bg-line-subtle sm:inline-block" />
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-semibold text-ink md:text-base">
@@ -132,6 +144,16 @@ export function TopBar({
           >
             <span className="hidden lg:inline">Export</span>
             <span className="lg:hidden">↓</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            mono
+            onClick={onExportPng}
+            title="Export Annotated Board as PNG"
+            aria-label="Export Annotated Board as PNG"
+          >
+            <span>PNG</span>
           </Button>
           <Button
             variant={confirmReset ? 'danger' : 'ghost'}
@@ -336,9 +358,33 @@ export function TopBar({
           </Button>
         </div>
 
-        <Badge variant="neutral" className="px-2.5 py-1 text-xs text-ink">
-          {currentIndex + 1} / {totalPages}
-        </Badge>
+        <div className="flex items-center gap-1">
+          <Button
+            variant={drawerOpen ? 'active' : 'ghost'}
+            size="sm"
+            mono
+            onClick={onToggleDrawer}
+            title="Page Manager Drawer (P)"
+            aria-label="Open Page Manager"
+            aria-pressed={drawerOpen}
+            className="px-2 text-xs text-ink"
+          >
+            {currentIndex + 1} / {totalPages}
+          </Button>
+          <Button
+            variant={overviewOpen ? 'active' : 'ghost'}
+            size="sm"
+            mono
+            onClick={onToggleOverview}
+            title="Visual Overview Grid (O)"
+            aria-label="Open Visual Overview Grid"
+            aria-pressed={overviewOpen}
+            className="px-2 text-xs"
+          >
+            ⊞
+          </Button>
+          <ThemeToggle compact className="px-2 text-xs" />
+        </div>
       </div>
     </header>
   );

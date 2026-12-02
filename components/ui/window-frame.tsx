@@ -15,7 +15,7 @@ export function WindowFrame({
   return (
     <section
       className={cn(
-        'flex h-full w-full flex-col overflow-hidden bg-canvas',
+        'flex h-full min-h-0 w-full min-w-0 flex-col overflow-hidden bg-canvas',
         !fullstage && [
           'crisp-shadow rounded-lg border border-line',
           maxWidthClass,

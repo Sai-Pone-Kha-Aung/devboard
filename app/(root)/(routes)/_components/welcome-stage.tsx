@@ -5,6 +5,7 @@ import { Badge, Button, WindowDots, WindowHeader } from '@/components/ui';
 
 interface WelcomeStageProps {
   readonly onChooseFiles: () => void;
+  readonly onLoadFullDemo: () => void;
   readonly onLoadSampleMarkdown: () => void;
   readonly onLoadSampleHtml: () => void;
   readonly onAddBlankBoard: () => void;
@@ -12,6 +13,7 @@ interface WelcomeStageProps {
 
 export function WelcomeStage({
   onChooseFiles,
+  onLoadFullDemo,
   onLoadSampleMarkdown,
   onLoadSampleHtml,
   onAddBlankBoard,
@@ -82,11 +84,14 @@ export function WelcomeStage({
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle pt-5">
             <span className="font-mono text-xs text-ink-muted">QUICK DEMOS:</span>
             <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="md" onClick={onLoadFullDemo}>
+                Launch Multi-Page Demo
+              </Button>
               <Button variant="secondary" size="md" onClick={onLoadSampleMarkdown}>
-                Load Sample Markdown
+                Sample Markdown
               </Button>
               <Button variant="secondary" size="md" onClick={onLoadSampleHtml}>
-                Load Sample HTML
+                Sample HTML
               </Button>
               <Button variant="ghost" size="md" onClick={onAddBlankBoard}>
                 + Blank Whiteboard

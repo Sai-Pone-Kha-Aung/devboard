@@ -6,6 +6,7 @@ export {
   type ButtonVariant,
 } from './button';
 export { Divider, type DividerProps } from './divider';
+export { ThemeToggle } from './theme-toggle';
 export { Toast, type ToastProps } from './toast';
 export {
   WindowDots,

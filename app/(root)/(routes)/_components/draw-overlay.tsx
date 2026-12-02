@@ -10,6 +10,7 @@ import {
   type WheelEvent,
 } from 'react';
 import { cn } from '@/lib/cn';
+import { useTheme } from '@/lib/theme';
 import {
   drawLaserTrail,
   drawSingleStroke,
@@ -57,6 +58,8 @@ export function DrawOverlay({
   onZoomStep,
 }: DrawOverlayProps): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const theme = useTheme();
+  const isDark = theme === 'dark';
   const isDrawingRef = useRef(false);
   const activeStrokeRef = useRef<Stroke | null>(null);
   const strokesRef = useRef<readonly Stroke[]>(strokes);
@@ -104,10 +107,10 @@ export function DrawOverlay({
     }
 
     for (const stroke of strokesRef.current) {
-      drawSingleStroke(ctx, stroke);
+      drawSingleStroke(ctx, stroke, isDark);
     }
     if (activeStrokeRef.current) {
-      drawSingleStroke(ctx, activeStrokeRef.current);
+      drawSingleStroke(ctx, activeStrokeRef.current, isDark);
     }
 
     const now = performance.now();
@@ -119,7 +122,7 @@ export function DrawOverlay({
     }
 
     ctx.restore();
-  }, [getStageCenter, pan.x, pan.y, scrollContainerRef, zoom]);
+  }, [getStageCenter, isDark, pan.x, pan.y, scrollContainerRef, zoom]);
 
   const scheduleLaserLoop = useCallback((): void => {
     if (laserRafRef.current !== null) return;

@@ -74,7 +74,13 @@ export function snapRectEnd(
 export function drawSingleStroke(
   ctx: CanvasRenderingContext2D,
   stroke: Stroke,
+  isDark = false,
 ): void {
+  const resolveColor = (toolKey: DrawColorKey | 'eraser'): string => {
+    if (isDark && toolKey === 'navy') return '#E2E8F0';
+    return DRAW_TOOLS[toolKey].color;
+  };
+
   if (stroke.kind === 'freehand') {
     const firstPoint = stroke.points[0];
     if (!firstPoint) return;
@@ -82,7 +88,7 @@ export function drawSingleStroke(
     const tool = DRAW_TOOLS[stroke.toolKey];
     ctx.save();
     ctx.globalCompositeOperation = tool.composite;
-    ctx.strokeStyle = tool.color;
+    ctx.strokeStyle = resolveColor(stroke.toolKey);
     ctx.lineWidth = stroke.width;
     ctx.lineCap = tool.cap;
     ctx.lineJoin = 'round';
@@ -117,7 +123,7 @@ export function drawSingleStroke(
   const tool = DRAW_TOOLS[stroke.colorKey];
   ctx.save();
   ctx.globalCompositeOperation = tool.composite;
-  ctx.strokeStyle = tool.color;
+  ctx.strokeStyle = resolveColor(stroke.colorKey);
   ctx.lineWidth = stroke.width;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
