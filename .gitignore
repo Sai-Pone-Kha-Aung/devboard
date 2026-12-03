@@ -39,6 +39,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# tauri
+/src-tauri/target/
+
 #md file
 *.md
 !README.md
