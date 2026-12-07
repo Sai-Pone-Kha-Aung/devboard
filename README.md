@@ -2,7 +2,17 @@
 
 **DevBoard** is a local-first interactive HTML & Markdown presentation canvas with live pen annotation tools, built for technical walkthroughs, live demos, and screen recordings.
 
-Everything runs client-side in the browser—no backend or account required.
+Everything runs client-side in the browser (or as a native macOS desktop app via Tauri)—no backend or account required.
+
+![DevBoard Studio — Live Markdown Presentation with Canvas Annotations](docs/screenshots/devboard-studio-light.png)
+
+---
+
+## Screenshots
+
+| Dark Mode & Code Line Spotlight | Welcome Stage & Drag-and-Drop |
+| :-----------------------------: | :---------------------------: |
+| ![DevBoard Dark Mode](docs/screenshots/devboard-studio-dark.png) | ![DevBoard Welcome Stage](docs/screenshots/devboard-welcome.png) |
 
 ---
 
@@ -96,27 +106,3 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `+` / `-` (or `Ctrl`/`Cmd` + Scroll)           | Zoom in / out (`50%` – `250%`)                        |
 | `0`                                            | Reset zoom to `100%`                                  |
 | `Space` + Drag                                 | Pan canvas while zoomed in                            |
-
----
-
-## Project Structure
-
-```text
-devboard/
-├── app/
-│   ├── globals.css                      # Design tokens & Tailwind v4 theme
-│   ├── layout.tsx                       # Root layout & Google Fonts
-│   └── (root)/(routes)/
-│       ├── page.tsx                     # Main DevBoard Studio entry
-│       ├── design-system/page.tsx       # Component & token showcase
-│       ├── _components/                 # Studio shell, stages, toolbar, draw overlay
-│       ├── _hooks/                      # Custom hooks (toast notifications)
-│       └── _lib/                        # Types, drawing engine, Markdown sanitizer, samples
-├── components/ui/                       # Reusable UI primitives (Button, Badge, WindowFrame, etc.)
-├── lib/cn.ts                            # Tailwind class merge helper
-├── implementation_plan.md               # Phased feature roadmap
-├── next.config.ts
-└── package.json
-```
-
----
