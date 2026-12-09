@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
-import { DevBoardStudio } from './_components/devboard-studio';
+import { MarketingPage } from './_components/marketing-page';
 
 export default function HomePage(): ReactElement {
-  return <DevBoardStudio />;
+  return <MarketingPage />;
 }
