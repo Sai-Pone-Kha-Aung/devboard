@@ -134,6 +134,7 @@ export function BottomBar({
           mono
           onClick={onToggleFullscreen}
           title="Toggle Fullscreen for Recording"
+          aria-label="Toggle Fullscreen"
           className="px-2.5 font-normal text-ink-muted"
         >
           <svg

@@ -248,7 +248,7 @@ export function TopBar({
             aria-label="Yellow Highlighter"
             aria-pressed={isColorSelected('highlighter')}
             className={cn(
-              'flex h-5 w-5 cursor-pointer items-center justify-center rounded bg-pen-highlighter font-mono text-[9px] font-bold text-ink transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+              'flex h-5 w-5 cursor-pointer items-center justify-center rounded bg-pen-highlighter font-mono text-[9px] font-bold text-slate-900 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
               isColorSelected('highlighter')
                 ? 'border-2 border-ink'
                 : 'border border-line',

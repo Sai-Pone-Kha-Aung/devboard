@@ -62,7 +62,7 @@ export function HtmlStage({
       <iframe
         ref={iframeRef}
         title={page.title}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-modals"
+        sandbox="allow-scripts allow-forms"
         srcDoc={bridgedSrcDoc}
         className="w-full flex-1 border-0 bg-canvas"
       />

@@ -240,7 +240,11 @@ export function OverviewGrid({
                     variant="accent"
                     className="absolute right-2 bottom-2 px-1.5 py-0 text-[10px]"
                   >
-                    ✎ {item.strokeCount}
+                    <span aria-hidden="true">✎ </span>
+                    {item.strokeCount}
+                    <span className="sr-only">
+                      {item.strokeCount === 1 ? ' stroke' : ' strokes'}
+                    </span>
                   </Badge>
                 )}
               </div>

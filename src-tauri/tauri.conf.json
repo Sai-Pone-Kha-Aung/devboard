@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "DevBoard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "com.devboard.studio",
   "build": {
     "frontendDist": "../out",
@@ -24,7 +24,8 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: data: blob:; font-src 'self' https: data:; connect-src 'self' ipc: http://ipc.localhost https:; frame-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'",
+      "dangerousDisableAssetCspModification": ["script-src", "style-src"]
     }
   },
   "bundle": {

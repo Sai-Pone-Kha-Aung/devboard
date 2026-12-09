@@ -4,16 +4,19 @@ export interface ToastProps {
   readonly message: string | null;
 }
 
-export function Toast({ message }: ToastProps): ReactElement | null {
-  if (!message) return null;
-
+export function Toast({ message }: ToastProps): ReactElement {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-6 bottom-16 z-70 flex items-center gap-2 rounded-md border border-inverse bg-inverse px-3.5 py-2 font-mono text-xs text-ink-inverse shadow-md"
+      aria-atomic="true"
+      className={
+        message
+          ? 'fixed right-6 bottom-16 z-70 flex items-center gap-2 rounded-md border border-inverse bg-inverse px-3.5 py-2 font-mono text-xs font-medium text-canvas shadow-md'
+          : 'sr-only'
+      }
     >
-      <span>{message}</span>
+      {message ? <span>{message}</span> : null}
     </div>
   );
 }

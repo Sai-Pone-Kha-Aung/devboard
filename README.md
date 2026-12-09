@@ -99,7 +99,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Shortcut                                       | Action                                                |
 | :--------------------------------------------- | :---------------------------------------------------- |
-| `←` / `→`                                      | Previous / Next slide (or page if no internal slides) |
+| `←` / `→`                                      | Previous / Next slide (Markdown Slide Mode & HTML decks) |
 | `Shift+←` / `Shift+→` or `PageUp` / `PageDown` | Previous / Next page                                  |
 | `F`                                            | Toggle Fullstage mode (HTML & Markdown pages)         |
 | `S`                                            | Toggle Markdown Slide Mode                            |

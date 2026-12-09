@@ -57,32 +57,144 @@ export const SAMPLE_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { font-family: 'Inter', 'Noto Sans Myanmar', sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: 'Inter', 'Noto Sans Myanmar', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 512px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 3px 3px 0px #e2e8f0;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+    .status {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #475569;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .desc {
+      font-size: 14px;
+      color: #475569;
+      margin-bottom: 20px;
+      line-height: 1.625;
+    }
+    .counter-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .counter-label {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #475569;
+    }
+    .counter-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 30px;
+      font-weight: 700;
+      color: #1d4ed8;
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button {
+      cursor: pointer;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+    .btn-minus {
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .btn-minus:hover { border-color: #1d4ed8; }
+    .btn-plus {
+      padding: 6px 16px;
+      border-radius: 4px;
+      border: 1px solid #1d4ed8;
+      background: #1d4ed8;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .btn-plus:hover { background: #1e40af; }
+    .btn-accent {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid #0f172a;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .btn-accent:hover { background: #1e293b; }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-6">
-  <div class="w-full max-w-lg bg-white border border-slate-300 rounded-lg p-6" style="box-shadow: 3px 3px 0px #E2E8F0;">
-    <div class="flex items-center justify-between mb-4">
-      <span class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">INTERACTIVE HTML DEMO</span>
-      <span id="statusBadge" class="font-mono text-xs text-slate-600">State: Ready</span>
+<body>
+  <div class="card">
+    <div class="card-top">
+      <span class="badge">INTERACTIVE HTML DEMO</span>
+      <span id="statusBadge" class="status">State: Ready</span>
     </div>
-    <h1 class="text-xl font-bold mb-2">Interact Mode vs Pen Mode စမ်းသပ်ရန်</h1>
-    <p class="text-sm text-slate-600 mb-5 leading-relaxed">
+    <h1>Interact Mode vs Pen Mode စမ်းသပ်ရန်</h1>
+    <p class="desc">
       Pen Mode ပိတ်ထားချိန်မှာ အောက်က ခလုတ်တွေကို ပုံမှန်အတိုင်း နှိပ်လို့ရပါတယ်။ ပြီးရင် <strong>D</strong> နှိပ်ပြီး ဒီ Card အပေါ်မှာ Pen နဲ့ ဝိုင်းပြကြည့်ပါ။
     </p>
-    <div class="bg-slate-50 border border-slate-200 rounded-md p-4 flex items-center justify-between mb-4">
+    <div class="counter-box">
       <div>
-        <div class="text-xs font-mono text-slate-600">LIVE COUNTER</div>
-        <div id="countVal" class="text-3xl font-bold font-mono text-blue-700">0</div>
+        <div class="counter-label">LIVE COUNTER</div>
+        <div id="countVal" class="counter-val">0</div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="updateCount(-1)" class="px-3 py-1.5 rounded border border-slate-300 bg-white hover:border-blue-700 font-mono text-sm font-bold">-</button>
-        <button onclick="updateCount(1)" class="px-4 py-1.5 rounded bg-blue-700 text-white hover:bg-blue-800 font-mono text-sm font-bold">+1 Increment</button>
+      <div class="btn-row">
+        <button onclick="updateCount(-1)" class="btn-minus">-</button>
+        <button onclick="updateCount(1)" class="btn-plus">+1 Increment</button>
       </div>
     </div>
-    <button onclick="toggleThemeAccent()" class="w-full py-2 rounded border border-slate-900 bg-slate-900 text-white text-xs font-mono font-semibold">
+    <button onclick="toggleThemeAccent()" class="btn-accent">
       Toggle Accent Color
     </button>
   </div>
@@ -317,11 +429,12 @@ export function injectShortcutBridge(rawHtml: string): string {
   var dispatchingSyntheticSlideNav = false;
 
   window.addEventListener('message', function(e) {
+    if (e.source !== window.parent) return;
     if (!e.data || e.data.type !== 'devboard-navigate-slide') return;
     var key = e.data.delta > 0 ? 'ArrowRight' : 'ArrowLeft';
     dispatchingSyntheticSlideNav = true;
     try {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: key, bubbles: true, cancelable: true }));
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: key, code: key, bubbles: true, cancelable: true }));
     } finally {
       dispatchingSyntheticSlideNav = false;
     }
@@ -335,10 +448,7 @@ export function injectShortcutBridge(rawHtml: string): string {
     var isUndoOrRedo = (e.ctrlKey || e.metaKey) && (key === 'z' || key === 'y');
     var isCtrlZoom = (e.ctrlKey || e.metaKey) && (key === '=' || key === '+' || key === '-' || key === '0');
     var isPageSwitch = (e.shiftKey && (key === 'arrowleft' || key === 'arrowright')) || key === 'pageup' || key === 'pagedown';
-    var hasInternalSlides = getSlideNodes().length > 1;
-    var shortcutKeys = hasInternalSlides
-      ? ['d', '1', '2', '3', '4', 'e', 'l', 'a', 'r', 'z', 'y', 'c', 'f', 's', 'p', 'o', 'm', '[', ']', '=', '+', '-', '0']
-      : ['d', '1', '2', '3', '4', 'e', 'l', 'a', 'r', 'z', 'y', 'c', 'f', 's', 'p', 'o', 'm', '[', ']', '=', '+', '-', '0', 'arrowleft', 'arrowright'];
+    var shortcutKeys = ['d', '1', '2', '3', '4', 'e', 'l', 'a', 'r', 'z', 'y', 'c', 'f', 's', 'p', 'o', 'm', '[', ']', '=', '+', '-', '0'];
     var isSingleShortcut = !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && shortcutKeys.indexOf(key) !== -1;
     if (isUndoOrRedo || isCtrlZoom || isPageSwitch || isSingleShortcut) {
       e.preventDefault();
@@ -348,8 +458,9 @@ export function injectShortcutBridge(rawHtml: string): string {
 })();
 </script>`;
 
-  if (/<\/body>/i.test(rawHtml)) {
-    return rawHtml.replace(/<\/body>/i, `${bridgeScript}</body>`);
+  const bodyCloseIndex = rawHtml.toLowerCase().lastIndexOf('</body>');
+  if (bodyCloseIndex !== -1) {
+    return `${rawHtml.slice(0, bodyCloseIndex)}${bridgeScript}${rawHtml.slice(bodyCloseIndex)}`;
   }
   return `${rawHtml}${bridgeScript}`;
 }

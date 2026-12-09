@@ -1,6 +1,6 @@
 [package]
 name = "devboard"
-version = "0.1.0"
+version = "0.1.1"
 description = "DevBoard — Interactive Canvas Presentation & Annotation Board"
 authors = ["DevBoard"]
 license = ""

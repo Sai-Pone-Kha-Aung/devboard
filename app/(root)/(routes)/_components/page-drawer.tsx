@@ -214,14 +214,7 @@ function PageDrawerPanel({
                       {index + 1}
                     </span>
 
-                    <div
-                      className="min-w-0 flex-1 cursor-pointer"
-                      onClick={() => {
-                        if (!isEditing) {
-                          onSelectPage(index);
-                        }
-                      }}
-                    >
+                    <div className="min-w-0 flex-1">
                       {isEditing ? (
                         <input
                           ref={renameInputRef}
@@ -235,36 +228,40 @@ function PageDrawerPanel({
                           className="w-full rounded border border-accent bg-canvas px-1.5 py-0.5 text-xs font-semibold text-ink focus:outline-none"
                         />
                       ) : (
-                        <div
-                          className="truncate text-xs font-semibold text-ink"
+                        <button
+                          type="button"
+                          onClick={() => onSelectPage(index)}
                           onDoubleClick={(e) => {
                             e.stopPropagation();
                             startRename(index, page.title);
                           }}
                           title={`${page.title} — Double-click to rename`}
+                          className="w-full cursor-pointer rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
-                          {page.title}
-                        </div>
-                      )}
+                          <div className="truncate text-xs font-semibold text-ink">
+                            {page.title}
+                          </div>
 
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                        <Badge
-                          variant={isActive ? 'solid' : 'neutral'}
-                          className="px-1.5 py-0 text-[10px]"
-                        >
-                          {SHORT_TYPE_LABEL[page.type]}
-                        </Badge>
-                        {slideCount > 1 && (
-                          <span className="font-mono text-[10px] text-ink-muted">
-                            {slideCount} slides
-                          </span>
-                        )}
-                        {strokeCount > 0 && (
-                          <span className="font-mono text-[10px] text-accent">
-                            {strokeCount} {strokeCount === 1 ? 'stroke' : 'strokes'}
-                          </span>
-                        )}
-                      </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <Badge
+                              variant={isActive ? 'solid' : 'neutral'}
+                              className="px-1.5 py-0 text-[10px]"
+                            >
+                              {SHORT_TYPE_LABEL[page.type]}
+                            </Badge>
+                            {slideCount > 1 && (
+                              <span className="font-mono text-[10px] text-ink-muted">
+                                {slideCount} slides
+                              </span>
+                            )}
+                            {strokeCount > 0 && (
+                              <span className="font-mono text-[10px] text-accent">
+                                {strokeCount} {strokeCount === 1 ? 'stroke' : 'strokes'}
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      )}
                     </div>
                   </div>
 

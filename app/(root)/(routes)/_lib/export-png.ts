@@ -8,6 +8,8 @@ export interface ExportPngOptions {
   readonly stageEl: HTMLElement | null;
   readonly scrollEl: HTMLElement | null;
   readonly theme: ThemeMode;
+  readonly zoom?: number;
+  readonly pan?: { readonly x: number; readonly y: number };
 }
 
 export type ExportPngResult =
@@ -100,8 +102,10 @@ function triggerPngDownload(
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.download = filename;
+      document.body.appendChild(anchor);
       anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      document.body.removeChild(anchor);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       resolve(true);
     }, 'image/png');
   });
@@ -113,6 +117,8 @@ export async function exportAnnotatedBoardPng({
   stageEl,
   scrollEl,
   theme,
+  zoom = 1,
+  pan = { x: 0, y: 0 },
 }: ExportPngOptions): Promise<ExportPngResult> {
   const isDark = theme === 'dark';
   const stageRect = stageEl?.getBoundingClientRect() ?? {
@@ -187,11 +193,18 @@ export async function exportAnnotatedBoardPng({
       const img = await loadImage(page.dataUrl);
       const domImg = stageEl?.querySelector('img');
       const domRect = domImg?.getBoundingClientRect();
+      const safeZoom = zoom > 0 ? zoom : 1;
+      const stageCenterX = stageRect.left + stageRect.width / 2;
+      const stageCenterY = stageRect.top + stageRect.height / 2;
 
-      const boxX = domRect ? domRect.left - stageRect.left : 24;
-      const boxY = domRect ? domRect.top - stageRect.top : 24;
-      const boxW = domRect ? domRect.width : Math.max(1, width - 48);
-      const boxH = domRect ? domRect.height : Math.max(1, height - 48);
+      const boxX = domRect
+        ? (domRect.left - stageCenterX - pan.x) / safeZoom + stageRect.width / 2
+        : 24;
+      const boxY = domRect
+        ? (domRect.top - stageCenterY - pan.y) / safeZoom + stageRect.height / 2
+        : 24;
+      const boxW = domRect ? domRect.width / safeZoom : Math.max(1, width - 48);
+      const boxH = domRect ? domRect.height / safeZoom : Math.max(1, height - 48);
 
       const natW = img.naturalWidth || boxW;
       const natH = img.naturalHeight || boxH;

@@ -11,10 +11,96 @@ import {
   type ReactElement,
   type RefObject,
 } from 'react';
-import hljs from 'highlight.js';
 import { Badge, Button, WindowFrame, WindowHeader } from '@/components/ui';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/lib/theme';
+
+type HljsCore = typeof import('highlight.js/lib/core').default;
+let hljsPromise: Promise<HljsCore> | null = null;
+
+function loadHighlightJs(): Promise<HljsCore> {
+  hljsPromise ??= Promise.all([
+    import('highlight.js/lib/core'),
+    import('highlight.js/lib/languages/typescript'),
+    import('highlight.js/lib/languages/javascript'),
+    import('highlight.js/lib/languages/json'),
+    import('highlight.js/lib/languages/bash'),
+    import('highlight.js/lib/languages/shell'),
+    import('highlight.js/lib/languages/python'),
+    import('highlight.js/lib/languages/rust'),
+    import('highlight.js/lib/languages/go'),
+    import('highlight.js/lib/languages/css'),
+    import('highlight.js/lib/languages/scss'),
+    import('highlight.js/lib/languages/xml'),
+    import('highlight.js/lib/languages/sql'),
+    import('highlight.js/lib/languages/yaml'),
+    import('highlight.js/lib/languages/markdown'),
+    import('highlight.js/lib/languages/diff'),
+    import('highlight.js/lib/languages/java'),
+    import('highlight.js/lib/languages/c'),
+    import('highlight.js/lib/languages/cpp'),
+    import('highlight.js/lib/languages/dockerfile'),
+    import('highlight.js/lib/languages/graphql'),
+  ]).then(
+    ([
+      core,
+      typescript,
+      javascript,
+      json,
+      bash,
+      shell,
+      python,
+      rust,
+      go,
+      css,
+      scss,
+      xml,
+      sql,
+      yaml,
+      markdown,
+      diff,
+      java,
+      c,
+      cpp,
+      dockerfile,
+      graphql,
+    ]) => {
+      const hljs = core.default;
+      hljs.registerLanguage('typescript', typescript.default);
+      hljs.registerLanguage('ts', typescript.default);
+      hljs.registerLanguage('tsx', typescript.default);
+      hljs.registerLanguage('javascript', javascript.default);
+      hljs.registerLanguage('js', javascript.default);
+      hljs.registerLanguage('jsx', javascript.default);
+      hljs.registerLanguage('json', json.default);
+      hljs.registerLanguage('bash', bash.default);
+      hljs.registerLanguage('sh', bash.default);
+      hljs.registerLanguage('shell', shell.default);
+      hljs.registerLanguage('python', python.default);
+      hljs.registerLanguage('py', python.default);
+      hljs.registerLanguage('rust', rust.default);
+      hljs.registerLanguage('rs', rust.default);
+      hljs.registerLanguage('go', go.default);
+      hljs.registerLanguage('css', css.default);
+      hljs.registerLanguage('scss', scss.default);
+      hljs.registerLanguage('xml', xml.default);
+      hljs.registerLanguage('html', xml.default);
+      hljs.registerLanguage('sql', sql.default);
+      hljs.registerLanguage('yaml', yaml.default);
+      hljs.registerLanguage('yml', yaml.default);
+      hljs.registerLanguage('markdown', markdown.default);
+      hljs.registerLanguage('md', markdown.default);
+      hljs.registerLanguage('diff', diff.default);
+      hljs.registerLanguage('java', java.default);
+      hljs.registerLanguage('c', c.default);
+      hljs.registerLanguage('cpp', cpp.default);
+      hljs.registerLanguage('dockerfile', dockerfile.default);
+      hljs.registerLanguage('graphql', graphql.default);
+      return hljs;
+    },
+  );
+  return hljsPromise;
+}
 import {
   applyMermaidStepState,
   renderMermaidBlocks,
@@ -131,20 +217,28 @@ export function MarkdownStage({
       });
       if (cancelled) return;
 
-      let codeBlockIndex = 0;
-      el.querySelectorAll('pre > code').forEach((block) => {
-        if (!(block instanceof HTMLElement)) return;
-        if (block.classList.contains('language-mermaid')) return;
+      const codeBlocks = Array.from(el.querySelectorAll('pre > code')).filter(
+        (block): block is HTMLElement =>
+          block instanceof HTMLElement &&
+          !block.classList.contains('language-mermaid'),
+      );
 
-        hljs.highlightElement(block);
-        block.innerHTML = wrapHighlightedCodeLines(block.innerHTML);
+      if (codeBlocks.length > 0) {
+        const hljs = await loadHighlightJs();
+        if (cancelled) return;
 
-        const preEl = block.parentElement;
-        if (preEl) {
-          preEl.dataset.codeBlockIndex = String(codeBlockIndex);
-        }
-        codeBlockIndex += 1;
-      });
+        let codeBlockIndex = 0;
+        codeBlocks.forEach((block) => {
+          hljs.highlightElement(block);
+          block.innerHTML = wrapHighlightedCodeLines(block.innerHTML);
+
+          const preEl = block.parentElement;
+          if (preEl) {
+            preEl.dataset.codeBlockIndex = String(codeBlockIndex);
+          }
+          codeBlockIndex += 1;
+        });
+      }
 
       const maxDiagramSteps = await renderMermaidBlocks(
         el,
@@ -157,12 +251,16 @@ export function MarkdownStage({
       setRenderVersion((v) => v + 1);
     };
 
-    void renderMarkdown();
+    const delayMs = isEditing ? 150 : 0;
+    const timer = window.setTimeout(() => {
+      void renderMarkdown();
+    }, delayMs);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [activeMdText, isSlideView, theme]);
+  }, [activeMdText, isEditing, isSlideView, theme]);
 
   useEffect(() => {
     const el = containerRef.current;

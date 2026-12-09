@@ -1,14 +1,31 @@
 import type { ThemeMode } from '@/lib/theme';
 
 type MermaidApi = typeof import('mermaid').default;
+type DOMPurifySvg = {
+  sanitize(
+    dirty: string,
+    config?: {
+      USE_PROFILES?: { svg?: boolean; svgFilters?: boolean };
+      FORBID_TAGS?: string[];
+    },
+  ): string;
+};
 
 let mermaidPromise: Promise<MermaidApi> | null = null;
+let domPurifySvgPromise: Promise<DOMPurifySvg> | null = null;
 let initializedTheme: ThemeMode | null = null;
 let mermaidCounter = 0;
 
 function loadMermaid(): Promise<MermaidApi> {
   mermaidPromise ??= import('mermaid').then((mod) => mod.default);
   return mermaidPromise;
+}
+
+function loadDOMPurifySvg(): Promise<DOMPurifySvg> {
+  domPurifySvgPromise ??= import('dompurify').then(
+    (mod) => (mod.default ?? mod) as unknown as DOMPurifySvg,
+  );
+  return domPurifySvgPromise;
 }
 
 function extractFlowchartNodeKey(nodeEl: Element): string | null {
@@ -182,15 +199,20 @@ export async function renderMermaidBlocks(
     const renderId = `devboard-mermaid-${mermaidCounter}`;
 
     try {
-      const { svg, bindFunctions } = await mermaid.render(renderId, source);
+      const [{ svg }, DOMPurify] = await Promise.all([
+        mermaid.render(renderId, source),
+        loadDOMPurifySvg(),
+      ]);
       if (isCancelled()) return maxDiagramSteps;
 
       const wrapper = document.createElement('div');
       wrapper.className = enableSteps
         ? 'md-mermaid md-mermaid-stepped'
         : 'md-mermaid';
-      wrapper.innerHTML = svg;
-      bindFunctions?.(wrapper);
+      wrapper.innerHTML = DOMPurify.sanitize(svg, {
+        USE_PROFILES: { svg: true, svgFilters: true },
+        FORBID_TAGS: ['script', 'iframe', 'object', 'embed'],
+      });
 
       if (enableSteps) {
         const svgEl = wrapper.querySelector('svg');

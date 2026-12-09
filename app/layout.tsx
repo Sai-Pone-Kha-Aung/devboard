@@ -48,7 +48,7 @@ const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('devboard-
 export default function RootLayout({ children }: RootLayoutProps): ReactElement {
   return (
     <html
-      lang="my"
+      lang="en"
       suppressHydrationWarning
       className={`${inter.variable} ${notoSansMyanmar.variable} ${jetbrainsMono.variable}`}
     >

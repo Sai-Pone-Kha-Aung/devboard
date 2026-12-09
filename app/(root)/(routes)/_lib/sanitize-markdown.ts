@@ -1,6 +1,8 @@
 import { marked, type Tokens } from 'marked';
 
 const HIGHLIGHT_CLASS_PREFIX = 'md-hl--';
+const MAX_HIGHLIGHT_LINE = 10_000;
+const MAX_HIGHLIGHT_STEPS = 100;
 
 function escapeHtml(text: string): string {
   return text
@@ -32,34 +34,37 @@ export function decodeHighlightSteps(className: string): LineHighlightStep[] {
   const encoded = token.slice(HIGHLIGHT_CLASS_PREFIX.length);
   if (!encoded) return [];
 
-  return encoded.split('__').map((stepStr): LineHighlightStep => {
-    const trimmed = stepStr.trim().toLowerCase();
-    if (!trimmed || trimmed === 'all' || trimmed === 'none') {
-      return 'all';
-    }
-    const lines = new Set<number>();
-    for (const part of trimmed.split('_')) {
-      if (!part) continue;
-      if (part.includes('-')) {
-        const [startStr, endStr] = part.split('-');
-        const start = Number.parseInt(startStr ?? '', 10);
-        const end = Number.parseInt(endStr ?? '', 10);
-        if (Number.isFinite(start) && Number.isFinite(end)) {
-          const lo = Math.max(1, Math.min(start, end));
-          const hi = Math.max(start, end);
-          for (let n = lo; n <= hi; n += 1) {
-            lines.add(n);
+  return encoded
+    .split('__')
+    .slice(0, MAX_HIGHLIGHT_STEPS)
+    .map((stepStr): LineHighlightStep => {
+      const trimmed = stepStr.trim().toLowerCase();
+      if (!trimmed || trimmed === 'all' || trimmed === 'none') {
+        return 'all';
+      }
+      const lines = new Set<number>();
+      for (const part of trimmed.split('_')) {
+        if (!part) continue;
+        if (part.includes('-')) {
+          const [startStr, endStr] = part.split('-');
+          const start = Number.parseInt(startStr ?? '', 10);
+          const end = Number.parseInt(endStr ?? '', 10);
+          if (Number.isFinite(start) && Number.isFinite(end)) {
+            const lo = Math.max(1, Math.min(start, end));
+            const hi = Math.min(Math.max(start, end), MAX_HIGHLIGHT_LINE);
+            for (let n = lo; n <= hi; n += 1) {
+              lines.add(n);
+            }
+          }
+        } else {
+          const line = Number.parseInt(part, 10);
+          if (Number.isFinite(line) && line >= 1 && line <= MAX_HIGHLIGHT_LINE) {
+            lines.add(line);
           }
         }
-      } else {
-        const line = Number.parseInt(part, 10);
-        if (Number.isFinite(line) && line >= 1) {
-          lines.add(line);
-        }
       }
-    }
-    return lines.size > 0 ? lines : 'all';
-  });
+      return lines.size > 0 ? lines : 'all';
+    });
 }
 
 marked.use({
@@ -135,41 +140,51 @@ const MARKDOWN_ALLOWED_ATTRIBUTES = [
   'rel',
 ];
 
-interface ElementWithSetHTML extends Element {
-  setHTML(
-    html: string,
-    options?: {
-      sanitizer?: {
-        elements?: string[];
-        attributes?: string[];
-      };
-    },
-  ): void;
-}
-
-function hasNativeSetHTML(el: Element): el is ElementWithSetHTML {
-  return 'setHTML' in Element.prototype && 'setHTML' in el;
-}
-
 type DOMPurifyLike = {
   sanitize(
     dirty: string,
     config?: {
       ALLOWED_TAGS?: string[];
       ALLOWED_ATTR?: string[];
+      ALLOWED_URI_REGEXP?: RegExp;
       ALLOW_ARIA_ATTR?: boolean;
       ALLOW_DATA_ATTR?: boolean;
       KEEP_CONTENT?: boolean;
     },
   ): string;
+  addHook?(
+    entryPoint: 'afterSanitizeAttributes',
+    hook: (node: Element) => void,
+  ): void;
 };
 
+const SAFE_URI_REGEXP =
+  /^(?:(?:https?|mailto):|[#/]|data:image\/(?:png|jpeg|webp|gif);base64,)/i;
+
 let domPurifyPromise: Promise<DOMPurifyLike> | null = null;
+let domPurifyHookInstalled = false;
 
 function loadDOMPurify(): Promise<DOMPurifyLike> {
-  domPurifyPromise ??= import('dompurify').then(
-    (mod) => (mod.default ?? mod) as unknown as DOMPurifyLike,
-  );
+  domPurifyPromise ??= import('dompurify').then((mod) => {
+    const dp = (mod.default ?? mod) as unknown as DOMPurifyLike;
+    if (!domPurifyHookInstalled && typeof dp.addHook === 'function') {
+      dp.addHook('afterSanitizeAttributes', (node: Element) => {
+        const tag = node.tagName.toLowerCase();
+        if (tag === 'input') {
+          if ((node.getAttribute('type') ?? '').toLowerCase() !== 'checkbox') {
+            node.remove();
+            return;
+          }
+          node.setAttribute('disabled', '');
+        }
+        if (tag === 'a' && node.getAttribute('target') === '_blank') {
+          node.setAttribute('rel', 'noopener noreferrer');
+        }
+      });
+      domPurifyHookInstalled = true;
+    }
+    return dp;
+  });
   return domPurifyPromise;
 }
 
@@ -271,20 +286,11 @@ export async function safeSetMarkdownHTML(
 ): Promise<void> {
   const rawHtml = parseMarkdownToRawHtml(mdText, options);
 
-  if (hasNativeSetHTML(el)) {
-    el.setHTML(rawHtml, {
-      sanitizer: {
-        elements: MARKDOWN_ALLOWED_ELEMENTS,
-        attributes: MARKDOWN_ALLOWED_ATTRIBUTES,
-      },
-    });
-    return;
-  }
-
   const DOMPurify = await loadDOMPurify();
   el.innerHTML = DOMPurify.sanitize(rawHtml, {
     ALLOWED_TAGS: [...MARKDOWN_ALLOWED_ELEMENTS, '#text'],
     ALLOWED_ATTR: MARKDOWN_ALLOWED_ATTRIBUTES,
+    ALLOWED_URI_REGEXP: SAFE_URI_REGEXP,
     ALLOW_ARIA_ATTR: false,
     ALLOW_DATA_ATTR: false,
     KEEP_CONTENT: false,
@@ -301,7 +307,7 @@ export function wrapHighlightedCodeLines(highlightedHtml: string): string {
   return rawLines
     .map((line, index) => {
       const prefix = openTags.join('');
-      const tagRegex = /<\/?span\b[^>]*>/gi;
+      const tagRegex = /<\/?span(?:\s+class="hljs-[^"]*")?>/gi;
       let match: RegExpExecArray | null;
       while ((match = tagRegex.exec(line)) !== null) {
         const tag = match[0];

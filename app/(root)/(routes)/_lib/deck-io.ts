@@ -9,6 +9,13 @@ import type {
 export const DEVBOARD_DECK_FORMAT = 'devboard-deck' as const;
 export const DEVBOARD_DECK_VERSION = 1 as const;
 
+const MAX_DECK_PAGES = 200;
+const MAX_STROKES_PER_SLIDE = 2_000;
+const MAX_POINTS_PER_STROKE = 20_000;
+const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const SAFE_IMAGE_DATA_URL_RE =
+  /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,/i;
+
 export interface DevBoardDeckFile {
   readonly format: typeof DEVBOARD_DECK_FORMAT;
   readonly version: typeof DEVBOARD_DECK_VERSION;
@@ -65,6 +72,7 @@ function isValidStroke(value: unknown): value is Stroke {
     return (
       validTool &&
       Array.isArray(value.points) &&
+      value.points.length <= MAX_POINTS_PER_STROKE &&
       value.points.every(isStrokePoint)
     );
   }
@@ -86,7 +94,14 @@ function sanitizeStrokeMap(
   if (!isRecord(value)) return null;
   const result: Record<string, readonly Stroke[]> = {};
   for (const [key, entry] of Object.entries(value)) {
-    if (!Array.isArray(entry) || !entry.every(isValidStroke)) {
+    if (FORBIDDEN_OBJECT_KEYS.has(key) || key.length > 128) {
+      continue;
+    }
+    if (
+      !Array.isArray(entry) ||
+      entry.length > MAX_STROKES_PER_SLIDE ||
+      !entry.every(isValidStroke)
+    ) {
       return null;
     }
     result[key] = entry;
@@ -167,7 +182,7 @@ export function validateBoardPage(value: unknown): BoardPage | null {
     case 'image': {
       if (
         typeof value.dataUrl !== 'string' ||
-        !value.dataUrl.startsWith('data:image/')
+        !SAFE_IMAGE_DATA_URL_RE.test(value.dataUrl)
       ) {
         return null;
       }
@@ -185,7 +200,9 @@ export function validateBoardPage(value: unknown): BoardPage | null {
 }
 
 export function validatePagesList(value: unknown): BoardPage[] | null {
-  if (!Array.isArray(value) || value.length === 0) return null;
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_DECK_PAGES) {
+    return null;
+  }
   const pages: BoardPage[] = [];
   for (const item of value) {
     const validated = validateBoardPage(item);
@@ -225,7 +242,7 @@ export function exportDeckFile(
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 
   return filename;
 }

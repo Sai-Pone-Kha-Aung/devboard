@@ -89,6 +89,9 @@ function isBridgeKeydownMessage(data: unknown): data is BridgeKeydownMessage {
   );
 }
 
+const SAFE_SLIDE_KEY_RE = /^[a-zA-Z0-9_#.-]{1,128}$/;
+const FORBIDDEN_SLIDE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function isBridgeSlideChangeMessage(
   data: unknown,
 ): data is BridgeSlideChangeMessage {
@@ -97,7 +100,8 @@ function isBridgeSlideChangeMessage(
   return (
     candidate.type === 'devboard-slide-change' &&
     typeof candidate.slideKey === 'string' &&
-    candidate.slideKey.length > 0 &&
+    SAFE_SLIDE_KEY_RE.test(candidate.slideKey) &&
+    !FORBIDDEN_SLIDE_KEYS.has(candidate.slideKey) &&
     typeof candidate.hasInternalSlides === 'boolean'
   );
 }
@@ -428,6 +432,8 @@ export function DevBoardStudio(): ReactElement {
       stageEl: stageRef.current,
       scrollEl: markdownScrollRef.current,
       theme,
+      zoom,
+      pan,
     }).then((result) => {
       if (!result.ok) {
         showToast(result.error);
@@ -439,7 +445,7 @@ export function DevBoardStudio(): ReactElement {
           : `Exported ${result.filename}`,
       );
     });
-  }, [currentPage, showToast, theme]);
+  }, [currentPage, pan, showToast, theme, zoom]);
 
   const handleResetWorkspace = useCallback((): void => {
     if (saveTimerRef.current !== null) {
@@ -707,6 +713,8 @@ export function DevBoardStudio(): ReactElement {
       prev.map((page, idx) => {
         if (idx !== currentIndex) return page;
         const slideKey = getActiveSlideKey(page);
+        const existing = page.strokesBySlide[slideKey] ?? [];
+        if (existing.length === 0) return page;
         return {
           ...page,
           strokesBySlide: {
@@ -715,7 +723,7 @@ export function DevBoardStudio(): ReactElement {
           },
           redoBySlide: {
             ...page.redoBySlide,
-            [slideKey]: [],
+            [slideKey]: [...existing].reverse(),
           },
         };
       }),
@@ -885,6 +893,10 @@ export function DevBoardStudio(): ReactElement {
         return false;
       }
 
+      if (drawerOpen || overviewOpen) {
+        return false;
+      }
+
       if (key === 'PageDown' || (shiftKey && key === 'ArrowRight')) {
         goToPage(currentIndex + 1);
         return true;
@@ -894,6 +906,9 @@ export function DevBoardStudio(): ReactElement {
         return true;
       }
       if (key === 'ArrowRight' || key === 'ArrowLeft') {
+        if (ctrlKey || metaKey || altKey || shiftKey) {
+          return false;
+        }
         const delta = key === 'ArrowRight' ? 1 : -1;
         if (
           currentPage?.type === 'markdown' &&
@@ -903,15 +918,14 @@ export function DevBoardStudio(): ReactElement {
           stepMarkdownSlide(delta);
           return true;
         }
-        if (currentPage?.type === 'html' && currentPage.hasInternalSlides) {
+        if (currentPage?.type === 'html') {
           htmlIframeRef.current?.contentWindow?.postMessage(
             { type: 'devboard-navigate-slide', delta },
             '*',
           );
           return true;
         }
-        goToPage(currentIndex + delta);
-        return true;
+        return false;
       }
 
       const lower = key.toLowerCase();
@@ -996,13 +1010,25 @@ export function DevBoardStudio(): ReactElement {
           return;
         }
       }
-      if (e.code === 'Space' && zoom > 1) {
+      const isInteractiveControl =
+        target instanceof HTMLElement &&
+        Boolean(target.closest('button, a, select, [role="button"]'));
+
+      if (
+        e.code === 'Space' &&
+        !isInteractiveControl &&
+        !drawerOpen &&
+        !overviewOpen &&
+        !isEditingMarkdown &&
+        zoom > 1
+      ) {
         e.preventDefault();
         setIsSpacePanning(true);
         return;
       }
       if (
         e.code === 'Space' &&
+        !isInteractiveControl &&
         !drawerOpen &&
         !overviewOpen &&
         !isEditingMarkdown &&
@@ -1038,7 +1064,14 @@ export function DevBoardStudio(): ReactElement {
       }
     };
 
+    const onBlur = (): void => {
+      setIsSpacePanning(false);
+      panDragRef.current = null;
+    };
+
     const onMessage = (e: MessageEvent<unknown>): void => {
+      const iframeWin = htmlIframeRef.current?.contentWindow;
+      if (!iframeWin || e.source !== iframeWin) return;
       if (isBridgeKeydownMessage(e.data)) {
         handleShortcutKey(
           e.data.key,
@@ -1054,10 +1087,12 @@ export function DevBoardStudio(): ReactElement {
 
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     window.addEventListener('message', onMessage);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       window.removeEventListener('message', onMessage);
     };
   }, [
@@ -1168,15 +1203,17 @@ export function DevBoardStudio(): ReactElement {
   }, [addImageFromFile]);
 
   const handleToggleFullscreen = useCallback((): void => {
-    try {
-      if (!document.fullscreenElement) {
-        void document.documentElement.requestFullscreen();
-      } else {
-        void document.exitFullscreen();
+    void (async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {
+        showToast('Fullscreen not supported in this view');
       }
-    } catch {
-      showToast('Fullscreen not supported in this view');
-    }
+    })();
   }, [showToast]);
 
   const handlePanPointerDown = (e: PointerEvent<HTMLDivElement>): void => {

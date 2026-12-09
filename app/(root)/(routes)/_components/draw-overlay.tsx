@@ -7,7 +7,6 @@ import {
   type PointerEvent,
   type ReactElement,
   type RefObject,
-  type WheelEvent,
 } from 'react';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/lib/theme';
@@ -124,19 +123,25 @@ export function DrawOverlay({
     ctx.restore();
   }, [getStageCenter, isDark, pan.x, pan.y, scrollContainerRef, zoom]);
 
+  const redrawCanvasRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    redrawCanvasRef.current = redrawCanvas;
+  }, [redrawCanvas]);
+
   const scheduleLaserLoop = useCallback((): void => {
     if (laserRafRef.current !== null) return;
 
     const tick = (): void => {
       laserRafRef.current = null;
-      redrawCanvas();
+      redrawCanvasRef.current();
       if (laserTrailRef.current.length > 0) {
         laserRafRef.current = window.requestAnimationFrame(tick);
       }
     };
 
     laserRafRef.current = window.requestAnimationFrame(tick);
-  }, [redrawCanvas]);
+  }, []);
 
   const resizeCanvas = useCallback((): void => {
     const canvas = canvasRef.current;
@@ -148,20 +153,25 @@ export function DrawOverlay({
     canvas.width = Math.floor(window.innerWidth * dpr);
     canvas.height = Math.floor(window.innerHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    redrawCanvas();
-  }, [redrawCanvas]);
+    redrawCanvasRef.current();
+  }, []);
 
   useEffect(() => {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
     return () => {
       window.removeEventListener('resize', resizeCanvas);
+    };
+  }, [resizeCanvas]);
+
+  useEffect(() => {
+    return () => {
       if (laserRafRef.current !== null) {
         window.cancelAnimationFrame(laserRafRef.current);
         laserRafRef.current = null;
       }
     };
-  }, [resizeCanvas]);
+  }, []);
 
   useEffect(() => {
     strokesRef.current = strokes;
@@ -262,6 +272,10 @@ export function DrawOverlay({
     if (!active) return;
 
     if (active.kind === 'freehand') {
+      const last = active.points[active.points.length - 1];
+      if (last && Math.hypot(point.x - last.x, point.y - last.y) < 1.5) {
+        return;
+      }
       active.points.push(point);
     } else if (active.kind === 'arrow') {
       const snappedEnd = e.shiftKey ? snapArrowEnd(active.start, point) : point;
@@ -274,21 +288,31 @@ export function DrawOverlay({
     redrawCanvas();
   };
 
-  const handleWheel = (e: WheelEvent<HTMLCanvasElement>): void => {
-    if (e.ctrlKey || e.metaKey) {
-      e.preventDefault();
-      onZoomStep(e.deltaY < 0 ? 1 : -1);
-      return;
-    }
-    if (!penMode) return;
-    const scroller = scrollContainerRef.current;
-    if (!scroller) return;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    const multiplier =
-      e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
-    scroller.scrollTop += (e.deltaY * multiplier) / zoom;
-    scroller.scrollLeft += (e.deltaX * multiplier) / zoom;
-  };
+    const handleWheel = (e: globalThis.WheelEvent): void => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        onZoomStep(e.deltaY < 0 ? 1 : -1);
+        return;
+      }
+      if (!penMode) return;
+      const scroller = scrollContainerRef.current;
+      if (!scroller) return;
+
+      const multiplier =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? scroller.clientHeight : 1;
+      scroller.scrollTop += (e.deltaY * multiplier) / zoom;
+      scroller.scrollLeft += (e.deltaX * multiplier) / zoom;
+    };
+
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      canvas.removeEventListener('wheel', handleWheel);
+    };
+  }, [onZoomStep, penMode, scrollContainerRef, zoom]);
 
   const finishStroke = (e: PointerEvent<HTMLCanvasElement>): void => {
     if (!isDrawingRef.current) return;
@@ -339,7 +363,6 @@ export function DrawOverlay({
         onPointerMove={handlePointerMove}
         onPointerUp={finishStroke}
         onPointerCancel={finishStroke}
-        onWheel={handleWheel}
         className={cn(
           'fixed inset-0 z-40 h-screen w-screen touch-none',
           !penMode && 'pointer-events-none',
