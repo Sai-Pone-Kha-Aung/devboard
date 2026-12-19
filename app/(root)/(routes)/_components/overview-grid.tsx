@@ -1,9 +1,50 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Badge, Button } from '@/components/ui';
 import { cn } from '@/lib/cn';
+import { isTauriDesktop, renderPdfSlideUrl } from '../_lib/pdf-native';
 import type { BoardPage } from '../_lib/types';
+
+function PdfThumb({
+  assetId,
+  pageIndex,
+  title,
+}: {
+  readonly assetId: string;
+  readonly pageIndex: number;
+  readonly title: string;
+}): ReactElement {
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isTauriDesktop()) return;
+    let cancelled = false;
+    void renderPdfSlideUrl(assetId, pageIndex, 400, 260).then((nextUrl) => {
+      if (!cancelled) setUrl(nextUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [assetId, pageIndex]);
+
+  if (!url) {
+    return (
+      <div className="flex h-full w-full items-center justify-center font-mono text-[11px] text-ink-muted">
+        PDF Slide {pageIndex + 1}
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt={`${title} — Slide ${pageIndex + 1}`}
+      className="h-full w-full bg-white object-contain"
+    />
+  );
+}
 
 interface OverviewGridProps {
   readonly open: boolean;
@@ -76,6 +117,26 @@ function buildOverviewItems(
           strokeCount,
         });
       });
+      return;
+    }
+
+    if (page.type === 'pdf') {
+      for (let slideIdx = 0; slideIdx < page.pageCount; slideIdx += 1) {
+        const slideKey = `pdf-page-${slideIdx}`;
+        const strokeCount = (page.strokesBySlide[slideKey] ?? []).length;
+        items.push({
+          key: `${page.id}-pdf-${slideIdx}`,
+          pageIndex,
+          mdSlideIndex: slideIdx,
+          page,
+          isActive: isCurrentPage && page.pdfPageIndex === slideIdx,
+          badgeLabel: `PDF ${slideIdx + 1}/${page.pageCount}`,
+          title: page.title,
+          subtitle: `Page ${pageIndex + 1} · Slide ${slideIdx + 1}`,
+          previewLines: [],
+          strokeCount,
+        });
+      }
       return;
     }
 
@@ -203,6 +264,12 @@ export function OverviewGrid({
                     src={item.page.dataUrl}
                     alt={item.title}
                     className="h-full w-full object-contain"
+                  />
+                ) : item.page.type === 'pdf' ? (
+                  <PdfThumb
+                    assetId={item.page.pdfAssetId}
+                    pageIndex={item.mdSlideIndex ?? 0}
+                    title={item.title}
                   />
                 ) : item.page.type === 'blank' ? (
                   <div className="bg-dev-grid flex h-full w-full items-center justify-center rounded border border-dashed border-line">

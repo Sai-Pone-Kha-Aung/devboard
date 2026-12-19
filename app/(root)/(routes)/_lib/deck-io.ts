@@ -1,3 +1,4 @@
+import { readPdfAssetBase64 } from './pdf-native';
 import { splitMarkdownSlides } from './samples';
 import type {
   BoardPage,
@@ -12,6 +13,8 @@ export const DEVBOARD_DECK_VERSION = 1 as const;
 const MAX_DECK_PAGES = 200;
 const MAX_STROKES_PER_SLIDE = 2_000;
 const MAX_POINTS_PER_STROKE = 20_000;
+const MAX_PDF_PAGES = 300;
+const SAFE_PDF_ASSET_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const SAFE_IMAGE_DATA_URL_RE =
   /^data:image\/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,/i;
@@ -22,6 +25,7 @@ export interface DevBoardDeckFile {
   readonly exportedAt: string;
   readonly currentIndex: number;
   readonly pages: readonly BoardPage[];
+  readonly pdfAssets?: Readonly<Record<string, string>>;
 }
 
 export type DeckParseResult =
@@ -30,6 +34,7 @@ export type DeckParseResult =
       readonly deck: {
         readonly pages: BoardPage[];
         readonly currentIndex: number;
+        readonly pdfAssets: Readonly<Record<string, string>>;
       };
     }
   | {
@@ -194,6 +199,37 @@ export function validateBoardPage(value: unknown): BoardPage | null {
       };
     }
 
+    case 'pdf': {
+      if (
+        typeof value.pdfAssetId !== 'string' ||
+        !SAFE_PDF_ASSET_ID_RE.test(value.pdfAssetId)
+      ) {
+        return null;
+      }
+      const pageCount =
+        typeof value.pageCount === 'number' &&
+        Number.isInteger(value.pageCount) &&
+        value.pageCount >= 1 &&
+        value.pageCount <= MAX_PDF_PAGES
+          ? value.pageCount
+          : null;
+      if (pageCount === null) return null;
+      const rawPdfIdx =
+        typeof value.pdfPageIndex === 'number' &&
+        Number.isInteger(value.pdfPageIndex)
+          ? value.pdfPageIndex
+          : 0;
+      const pdfPageIndex = Math.max(0, Math.min(pageCount - 1, rawPdfIdx));
+      return {
+        ...base,
+        type: 'pdf',
+        pdfAssetId: value.pdfAssetId,
+        pageCount,
+        pdfPageIndex,
+        fullstage: Boolean(value.fullstage),
+      };
+    }
+
     default:
       return null;
   }
@@ -215,22 +251,39 @@ export function validatePagesList(value: unknown): BoardPage[] | null {
 export function serializeDeck(
   pages: readonly BoardPage[],
   currentIndex: number,
+  pdfAssets?: Readonly<Record<string, string>>,
 ): string {
+  const hasPdfAssets = pdfAssets && Object.keys(pdfAssets).length > 0;
   const payload: DevBoardDeckFile = {
     format: DEVBOARD_DECK_FORMAT,
     version: DEVBOARD_DECK_VERSION,
     exportedAt: new Date().toISOString(),
     currentIndex: Math.max(0, Math.min(pages.length - 1, currentIndex)),
     pages,
+    ...(hasPdfAssets ? { pdfAssets } : {}),
   };
   return JSON.stringify(payload, null, 2);
 }
 
-export function exportDeckFile(
+export async function exportDeckFile(
   pages: readonly BoardPage[],
   currentIndex: number,
-): string {
-  const json = serializeDeck(pages, currentIndex);
+): Promise<string> {
+  const pdfAssets: Record<string, string> = {};
+  const uniqueAssetIds = new Set<string>();
+  for (const page of pages) {
+    if (page.type === 'pdf') {
+      uniqueAssetIds.add(page.pdfAssetId);
+    }
+  }
+  for (const assetId of uniqueAssetIds) {
+    const base64 = await readPdfAssetBase64(assetId);
+    if (base64) {
+      pdfAssets[assetId] = base64;
+    }
+  }
+
+  const json = serializeDeck(pages, currentIndex, pdfAssets);
   const dateStamp = new Date().toISOString().slice(0, 10);
   const filename = `devboard-${dateStamp}.devboard.json`;
   const blob = new Blob([json], { type: 'application/json' });
@@ -281,11 +334,26 @@ export function parseAndValidateDeck(rawText: string): DeckParseResult {
       : 0;
   const currentIndex = Math.max(0, Math.min(pages.length - 1, rawIndex));
 
+  const pdfAssets: Record<string, string> = {};
+  if (isRecord(parsed.pdfAssets)) {
+    for (const [assetId, value] of Object.entries(parsed.pdfAssets)) {
+      if (
+        SAFE_PDF_ASSET_ID_RE.test(assetId) &&
+        !FORBIDDEN_OBJECT_KEYS.has(assetId) &&
+        typeof value === 'string' &&
+        value.length > 0
+      ) {
+        pdfAssets[assetId] = value;
+      }
+    }
+  }
+
   return {
     ok: true,
     deck: {
       pages,
       currentIndex,
+      pdfAssets,
     },
   };
 }

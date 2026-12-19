@@ -174,9 +174,12 @@ export function DrawOverlay({
   }, []);
 
   useEffect(() => {
+    isDrawingRef.current = false;
+    activeStrokeRef.current = null;
+    laserTrailRef.current = [];
     strokesRef.current = strokes;
     redrawCanvas();
-  }, [strokes, redrawCanvas]);
+  }, [strokes, scrollTargetKey, redrawCanvas]);
 
   useEffect(() => {
     const scroller = scrollContainerRef.current;

@@ -6,10 +6,10 @@ import { useState, type ReactElement } from 'react';
 import { Badge, ThemeToggle, WindowDots, WindowHeader } from '@/components/ui';
 import { cn } from '@/lib/cn';
 
-const RELEASE_VERSION = 'v0.1.1';
+const RELEASE_VERSION = 'v0.2.0';
 const GITHUB_REPO_URL = 'https://github.com/Sai-Pone-Kha-Aung/devboard';
 const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
-const MACOS_DMG_URL = `${GITHUB_REPO_URL}/releases/download/${RELEASE_VERSION}/DevBoard_0.1.1_aarch64.dmg`;
+const MACOS_DMG_URL = `${GITHUB_REPO_URL}/releases/download/${RELEASE_VERSION}/DevBoard_0.2.0_aarch64.dmg`;
 
 interface ShowcaseTab {
   readonly id: 'annotations' | 'dark' | 'welcome';
@@ -372,8 +372,8 @@ export function MarketingPage(): ReactElement {
                   </p>
                   <ul className="mt-4 space-y-1.5 font-mono text-xs text-ink-body">
                     <li>• Apple Silicon (M1 / M2 / M3 / M4)</li>
-                    <li>• 5.4 MB compressed .dmg installer</li>
-                    <li>• Dedicated window, no browser chrome</li>
+                    <li>• Native PDF slide decks (Apple PDFKit)</li>
+                    <li>• Lightweight ~11 MB app, zero browser chrome</li>
                   </ul>
                 </div>
 

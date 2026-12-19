@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactElement } from 'react';
+import { isTauriDesktop } from '../_lib/pdf-native';
 
 interface DropOverlayProps {
   readonly visible: boolean;
@@ -19,7 +20,7 @@ export function DropOverlay({ visible }: DropOverlayProps): ReactElement | null 
           Drop HTML, Markdown, Images, or Decks here
         </div>
         <p className="mt-1 font-mono text-sm text-ink-muted">
-          .html, .md, .png, .jpg, .webp, .svg, .devboard.json
+          .html, .md,{isTauriDesktop() ? ' .pdf,' : ''} .png, .jpg, .webp, .svg, .devboard.json
         </p>
       </div>
     </div>

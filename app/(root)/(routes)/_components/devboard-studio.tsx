@@ -41,6 +41,13 @@ import {
   type Stroke,
   type StrokePoint,
 } from '../_lib/types';
+import {
+  deletePdfAsset,
+  evictPdfCache,
+  importPdfAssetFromBase64,
+  importPdfFile,
+  isTauriDesktop,
+} from '../_lib/pdf-native';
 import { BlankStage } from './blank-stage';
 import { BottomBar } from './bottom-bar';
 import { DrawOverlay } from './draw-overlay';
@@ -50,6 +57,7 @@ import { ImageStage } from './image-stage';
 import { MarkdownStage } from './markdown-stage';
 import { OverviewGrid } from './overview-grid';
 import { PageDrawer } from './page-drawer';
+import { PdfStage } from './pdf-stage';
 import { TopBar } from './top-bar';
 import { WelcomeStage } from './welcome-stage';
 
@@ -89,7 +97,7 @@ function isBridgeKeydownMessage(data: unknown): data is BridgeKeydownMessage {
   );
 }
 
-const SAFE_SLIDE_KEY_RE = /^[a-zA-Z0-9_#.-]{1,128}$/;
+const SAFE_SLIDE_KEY_RE = /^[a-zA-Z0-9_#./:-]{1,128}$/;
 const FORBIDDEN_SLIDE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 function isBridgeSlideChangeMessage(
@@ -219,7 +227,14 @@ export function DevBoardStudio(): ReactElement {
           showToast('Cannot remove the last remaining page');
           return prev;
         }
+        const removed = prev[index];
         const next = prev.filter((_, idx) => idx !== index);
+        if (
+          removed?.type === 'pdf' &&
+          !next.some((p) => p.type === 'pdf' && p.pdfAssetId === removed.pdfAssetId)
+        ) {
+          void deletePdfAsset(removed.pdfAssetId);
+        }
         setCurrentIndex((curr) => {
           if (curr > index) return curr - 1;
           return Math.min(curr, next.length - 1);
@@ -419,8 +434,9 @@ export function DevBoardStudio(): ReactElement {
   );
 
   const handleExportDeck = useCallback((): void => {
-    const filename = exportDeckFile(pages, currentIndex);
-    showToast(`Exported ${filename}`);
+    void exportDeckFile(pages, currentIndex).then((filename) => {
+      showToast(`Exported ${filename}`);
+    });
   }, [currentIndex, pages, showToast]);
 
   const handleExportPng = useCallback((): void => {
@@ -452,6 +468,14 @@ export function DevBoardStudio(): ReactElement {
       window.clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
     }
+    const pdfIds = new Set<string>();
+    for (const page of pages) {
+      if (page.type === 'pdf') pdfIds.add(page.pdfAssetId);
+    }
+    pdfIds.forEach((assetId) => {
+      void deletePdfAsset(assetId);
+    });
+    evictPdfCache();
     void clearWorkspaceSession();
     setPages(INITIAL_PAGES);
     setCurrentIndex(0);
@@ -463,7 +487,7 @@ export function DevBoardStudio(): ReactElement {
     setZoom(1);
     setPan({ x: 0, y: 0 });
     showToast('Workspace reset');
-  }, [showToast]);
+  }, [pages, showToast]);
 
   const handleFiles = useCallback(
     (fileList: FileList | null): void => {
@@ -472,6 +496,7 @@ export function DevBoardStudio(): ReactElement {
         const lower = file.name.toLowerCase();
         const isHtml = lower.endsWith('.html') || lower.endsWith('.htm');
         const isMd = lower.endsWith('.md') || lower.endsWith('.markdown');
+        const isPdf = lower.endsWith('.pdf') || file.type === 'application/pdf';
         const isDeck = lower.endsWith('.devboard.json') || lower.endsWith('.json');
         const isImage =
           lower.endsWith('.png') ||
@@ -480,6 +505,39 @@ export function DevBoardStudio(): ReactElement {
           lower.endsWith('.webp') ||
           lower.endsWith('.svg') ||
           file.type.startsWith('image/');
+
+        if (isPdf) {
+          if (!isTauriDesktop()) {
+            showToast(
+              'PDF slide decks are supported in the DevBoard macOS desktop app',
+            );
+            return;
+          }
+          showToast(`Loading ${file.name}…`);
+          void importPdfFile(file).then((result) => {
+            if (!result.ok) {
+              showToast(`PDF import failed: ${result.error}`);
+              return;
+            }
+            addPage({
+              id: `pdf-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              type: 'pdf',
+              title: file.name,
+              pdfAssetId: result.assetId,
+              pageCount: result.pageCount,
+              pdfPageIndex: 0,
+              fullstage: false,
+              strokesBySlide: {},
+              redoBySlide: {},
+            });
+            showToast(
+              `Loaded ${file.name} (${result.pageCount} ${
+                result.pageCount === 1 ? 'slide' : 'slides'
+              })`,
+            );
+          });
+          return;
+        }
 
         if (isImage) {
           addImageFromFile(file, 'upload');
@@ -496,15 +554,25 @@ export function DevBoardStudio(): ReactElement {
               showToast(`Import failed: ${result.error}`);
               return;
             }
-            setPages(result.deck.pages);
-            setCurrentIndex(result.deck.currentIndex);
-            setZoom(1);
-            setPan({ x: 0, y: 0 });
-            showToast(
-              `Imported deck (${result.deck.pages.length} ${
-                result.deck.pages.length === 1 ? 'page' : 'pages'
-              })`,
-            );
+            void (async () => {
+              const entries = Object.entries(result.deck.pdfAssets);
+              if (entries.length > 0 && isTauriDesktop()) {
+                await Promise.all(
+                  entries.map(([assetId, base64]) =>
+                    importPdfAssetFromBase64(assetId, base64),
+                  ),
+                );
+              }
+              setPages(result.deck.pages);
+              setCurrentIndex(result.deck.currentIndex);
+              setZoom(1);
+              setPan({ x: 0, y: 0 });
+              showToast(
+                `Imported deck (${result.deck.pages.length} ${
+                  result.deck.pages.length === 1 ? 'page' : 'pages'
+                })`,
+              );
+            })();
           };
           reader.readAsText(file);
           return;
@@ -569,18 +637,29 @@ export function DevBoardStudio(): ReactElement {
         if (pageIndex < 0 || pageIndex >= prev.length) return prev;
         setCurrentIndex(pageIndex);
         if (mdSlideIndex === undefined) return prev;
-        return prev.map((page, idx) =>
-          idx === pageIndex && page.type === 'markdown'
-            ? {
-                ...page,
-                slideMode: page.slides.length > 1,
-                mdSlideIndex: Math.max(
-                  0,
-                  Math.min(mdSlideIndex, page.slides.length - 1),
-                ),
-              }
-            : page,
-        );
+        return prev.map((page, idx) => {
+          if (idx !== pageIndex) return page;
+          if (page.type === 'markdown') {
+            return {
+              ...page,
+              slideMode: page.slides.length > 1,
+              mdSlideIndex: Math.max(
+                0,
+                Math.min(mdSlideIndex, page.slides.length - 1),
+              ),
+            };
+          }
+          if (page.type === 'pdf') {
+            return {
+              ...page,
+              pdfPageIndex: Math.max(
+                0,
+                Math.min(mdSlideIndex, page.pageCount - 1),
+              ),
+            };
+          }
+          return page;
+        });
       });
       setIsEditingMarkdown(false);
       setMdClickStep(0);
@@ -752,12 +831,31 @@ export function DevBoardStudio(): ReactElement {
         idx === currentIndex &&
         (page.type === 'html' ||
           page.type === 'markdown' ||
-          page.type === 'image')
+          page.type === 'image' ||
+          page.type === 'pdf')
           ? { ...page, fullstage: !page.fullstage }
           : page,
       ),
     );
   }, [currentIndex]);
+
+  const stepPdfSlide = useCallback(
+    (delta: number): void => {
+      setPages((prev) =>
+        prev.map((page, idx) => {
+          if (idx !== currentIndex || page.type !== 'pdf') return page;
+          const nextIdx = Math.max(
+            0,
+            Math.min(page.pageCount - 1, page.pdfPageIndex + delta),
+          );
+          return nextIdx === page.pdfPageIndex
+            ? page
+            : { ...page, pdfPageIndex: nextIdx };
+        }),
+      );
+    },
+    [currentIndex],
+  );
 
   const toggleMarkdownSlideMode = useCallback((): void => {
     setPages((prev) =>
@@ -918,6 +1016,10 @@ export function DevBoardStudio(): ReactElement {
           stepMarkdownSlide(delta);
           return true;
         }
+        if (currentPage?.type === 'pdf' && currentPage.pageCount > 1) {
+          stepPdfSlide(delta);
+          return true;
+        }
         if (currentPage?.type === 'html') {
           htmlIframeRef.current?.contentWindow?.postMessage(
             { type: 'devboard-navigate-slide', delta },
@@ -991,6 +1093,7 @@ export function DevBoardStudio(): ReactElement {
       selectDrawTool,
       stepBrushSize,
       stepMarkdownSlide,
+      stepPdfSlide,
       stepZoom,
       toggleDrawer,
       toggleFullstage,
@@ -1038,6 +1141,18 @@ export function DevBoardStudio(): ReactElement {
       ) {
         e.preventDefault();
         stepMarkdownSlide(1);
+        return;
+      }
+      if (
+        e.code === 'Space' &&
+        !isInteractiveControl &&
+        !drawerOpen &&
+        !overviewOpen &&
+        currentPage?.type === 'pdf' &&
+        currentPage.pageCount > 1
+      ) {
+        e.preventDefault();
+        stepPdfSlide(1);
         return;
       }
       const lower = e.key.toLowerCase();
@@ -1103,6 +1218,7 @@ export function DevBoardStudio(): ReactElement {
     overviewOpen,
     setHtmlSlideState,
     stepMarkdownSlide,
+    stepPdfSlide,
     zoom,
   ]);
 
@@ -1255,17 +1371,21 @@ export function DevBoardStudio(): ReactElement {
   const isFullstage =
     (currentPage.type === 'html' ||
       currentPage.type === 'markdown' ||
-      currentPage.type === 'image') &&
+      currentPage.type === 'image' ||
+      currentPage.type === 'pdf') &&
     currentPage.fullstage;
   const activeStrokes = getActiveStrokes(currentPage);
   const activeRedoStrokes = getActiveRedoStrokes(currentPage);
+  const fileInputAccept = isTauriDesktop()
+    ? '.html,.htm,.md,.markdown,.pdf,application/pdf,.png,.jpg,.jpeg,.webp,.svg,.json,.devboard.json'
+    : '.html,.htm,.md,.markdown,.png,.jpg,.jpeg,.webp,.svg,.json,.devboard.json';
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas text-ink select-none">
       <input
         ref={fileInputRef}
         type="file"
-        accept=".html,.htm,.md,.markdown,.png,.jpg,.jpeg,.webp,.svg,.json,.devboard.json"
+        accept={fileInputAccept}
         multiple
         onChange={handleFileInputChange}
         className="hidden"
@@ -1421,6 +1541,16 @@ export function DevBoardStudio(): ReactElement {
             <ImageStage
               page={currentPage}
               onToggleFullstage={toggleFullstage}
+              onRemove={() => removePage(currentIndex)}
+            />
+          )}
+
+          {currentPage.type === 'pdf' && (
+            <PdfStage
+              page={currentPage}
+              onToggleFullstage={toggleFullstage}
+              onPrevSlide={() => stepPdfSlide(-1)}
+              onNextSlide={() => stepPdfSlide(1)}
               onRemove={() => removePage(currentIndex)}
             />
           )}

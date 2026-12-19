@@ -84,6 +84,14 @@ export interface ImagePage extends BasePage {
   readonly fullstage: boolean;
 }
 
+export interface PdfPage extends BasePage {
+  readonly type: 'pdf';
+  readonly pdfAssetId: string;
+  readonly pageCount: number;
+  readonly pdfPageIndex: number;
+  readonly fullstage: boolean;
+}
+
 export interface BlankPage extends BasePage {
   readonly type: 'blank';
 }
@@ -93,15 +101,23 @@ export type BoardPage =
   | HtmlPage
   | MarkdownPage
   | ImagePage
+  | PdfPage
   | BlankPage;
 
-export type PageTypeBadge = 'WELCOME' | 'HTML' | 'MARKDOWN' | 'IMAGE' | 'BOARD';
+export type PageTypeBadge =
+  | 'WELCOME'
+  | 'HTML'
+  | 'MARKDOWN'
+  | 'IMAGE'
+  | 'PDF'
+  | 'BOARD';
 
 export const PAGE_BADGE_MAP: Record<BoardPage['type'], PageTypeBadge> = {
   welcome: 'WELCOME',
   html: 'HTML',
   markdown: 'MARKDOWN',
   image: 'IMAGE',
+  pdf: 'PDF',
   blank: 'BOARD',
 };
 
@@ -118,6 +134,9 @@ export function getActiveSlideKey(page: BoardPage): string {
   if (page.type === 'html') return page.activeSlideKey;
   if (page.type === 'markdown') {
     return page.slideMode ? `md-slide-${page.mdSlideIndex}` : 'doc';
+  }
+  if (page.type === 'pdf') {
+    return `pdf-page-${page.pdfPageIndex}`;
   }
   return 'default';
 }

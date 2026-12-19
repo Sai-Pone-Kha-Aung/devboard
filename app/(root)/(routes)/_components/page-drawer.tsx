@@ -32,6 +32,7 @@ const SHORT_TYPE_LABEL: Record<BoardPage['type'], string> = {
   html: 'HTML',
   markdown: 'MD',
   image: 'IMG',
+  pdf: 'PDF',
   blank: 'BOARD',
 };
 
@@ -187,7 +188,11 @@ function PageDrawerPanel({
                 dropTargetIndex === index && dragIndex !== null && dragIndex !== index;
               const strokeCount = countPageStrokes(page);
               const slideCount =
-                page.type === 'markdown' ? page.slides.length : 1;
+                page.type === 'markdown'
+                  ? page.slides.length
+                  : page.type === 'pdf'
+                    ? page.pageCount
+                    : 1;
 
               return (
                 <li

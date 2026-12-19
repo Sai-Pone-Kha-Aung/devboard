@@ -2,6 +2,7 @@
 
 import type { ReactElement } from 'react';
 import { Badge, Button, WindowDots, WindowHeader } from '@/components/ui';
+import { isTauriDesktop } from '../_lib/pdf-native';
 
 interface WelcomeStageProps {
   readonly onChooseFiles: () => void;
@@ -73,7 +74,8 @@ export function WelcomeStage({
               Drag &amp; Drop HTML, Markdown, Images, or Decks here
             </div>
             <p className="mt-1 mb-4 text-xs text-ink-muted">
-              ဖိုင်ရွေးချယ်ပါ (.html, .md, .png, .jpg, .webp, .svg, .devboard.json)
+              ဖိုင်ရွေးချယ်ပါ (.html, .md,
+              {isTauriDesktop() ? ' .pdf,' : ''} .png, .jpg, .webp, .svg, .devboard.json)
               သို့မဟုတ် Screenshot ကို <kbd className="rounded border border-line bg-canvas px-1 py-0.5 font-mono text-[10px]">Ctrl+V</kbd> / <kbd className="rounded border border-line bg-canvas px-1 py-0.5 font-mono text-[10px]">Cmd+V</kbd> ဖြင့် တိုက်ရိုက် Paste လုပ်ပါ
             </p>
             <span className="inline-block rounded border border-accent bg-accent px-4 py-2 font-mono text-xs font-semibold text-ink-inverse transition-colors hover:bg-accent-hover">

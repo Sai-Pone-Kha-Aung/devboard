@@ -138,11 +138,10 @@ export async function exportAnnotatedBoardPng({
   const scrollLeft = page.type === 'markdown' ? (scrollEl?.scrollLeft ?? 0) : 0;
   const scrollTop = page.type === 'markdown' ? (scrollEl?.scrollTop ?? 0) : 0;
 
-  if (
-    page.type !== 'blank' &&
-    page.type !== 'image' &&
-    strokes.length === 0
-  ) {
+  const supportsComposite =
+    page.type === 'blank' || page.type === 'image' || page.type === 'pdf';
+
+  if (!supportsComposite && strokes.length === 0) {
     return {
       ok: false,
       error: 'No annotations to export on this page',
@@ -159,7 +158,7 @@ export async function exportAnnotatedBoardPng({
     isDark,
   );
 
-  if (page.type !== 'blank' && page.type !== 'image') {
+  if (!supportsComposite) {
     const filename = `${baseName}-annotations.png`;
     const ok = await triggerPngDownload(strokeCanvas, filename);
     return ok
@@ -190,8 +189,16 @@ export async function exportAnnotatedBoardPng({
     ctx.fillRect(0, 0, width, height);
 
     try {
-      const img = await loadImage(page.dataUrl);
-      const domImg = stageEl?.querySelector('img');
+      const domImg =
+        page.type === 'pdf'
+          ? stageEl?.querySelector<HTMLImageElement>('img[data-pdf-slide]')
+          : stageEl?.querySelector('img');
+      const imgSrc =
+        page.type === 'pdf' ? (domImg?.currentSrc || domImg?.src || '') : page.dataUrl;
+      if (!imgSrc) {
+        return { ok: false, error: 'Slide image is not ready to export yet' };
+      }
+      const img = await loadImage(imgSrc);
       const domRect = domImg?.getBoundingClientRect();
       const safeZoom = zoom > 0 ? zoom : 1;
       const stageCenterX = stageRect.left + stageRect.width / 2;
